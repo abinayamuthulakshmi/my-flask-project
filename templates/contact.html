@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_contact') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <span class="section-tag"><i class="bi bi-headset me-1"></i>{{ t('feedback_title') }}</span>
+            <h1 class="section-heading mb-3">{{ 'Farmer Feedback & Expert Support' if lang == 'en' else 'விவசாயி கருத்து & நிபுணர் உதவி' }}</h1>
+            <p class="text-muted small mb-4">
+                {{ 'Share crop disease questions, report platform feedback, or request agricultural guidance. Our admin & agronomy team reviews all messages.' if lang == 'en' else 'பயிர் நோய் சந்தேகங்கள் அல்லது உங்கள் கருத்துக்களை எங்களுடன் பகிருங்கள்.' }}
+            </p>
+            <div class="agri-card p-4 d-grid gap-3 small">
+                <div><strong><i class="bi bi-telephone-fill text-success me-2"></i>Kisan Call Centre (India):</strong> 1800-180-1551 (Toll-Free)</div>
+                <div><strong><i class="bi bi-building text-success me-2"></i>Local Advisory:</strong> Krishi Vigyan Kendra (KVK) / State Agriculture Dept.</div>
+                <div><strong><i class="bi bi-envelope-fill text-success me-2"></i>Support Email:</strong> support@agrismart.ai</div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="agri-card p-4 p-md-5">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Your Name' if lang == 'en' else 'உங்கள் பெயர்' }} *</label>
+                            <input type="text" name="name" class="form-control rounded-3" value="{{ current_user.full_name if current_user else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Email' if lang == 'en' else 'மின்னஞ்சல்' }} *</label>
+                            <input type="email" name="email" class="form-control rounded-3" value="{{ current_user.email if current_user else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Crop Name (optional)' if lang == 'en' else 'பயிர் பெயர்' }}</label>
+                            <input type="text" name="crop_name" class="form-control rounded-3" placeholder="Rice / Tomato">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Rating' if lang == 'en' else 'மதிப்பீடு' }}</label>
+                            <select name="rating" class="form-select rounded-3">
+                                <option value="5">★★★★★ (5/5)</option>
+                                <option value="4">★★★★☆ (4/5)</option>
+                                <option value="3">★★★☆☆ (3/5)</option>
+                                <option value="2">★★☆☆☆ (2/5)</option>
+                                <option value="1">★☆☆☆☆ (1/5)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Subject' if lang == 'en' else 'தலைப்பு' }} *</label>
+                            <input type="text" name="subject" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Message / Question' if lang == 'en' else 'செய்தி / கேள்வி' }} *</label>
+                            <textarea name="message" rows="4" class="form-control rounded-3" required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-agri px-4">{{ 'Submit Feedback' if lang == 'en' else 'கருத்தை அனுப்புக' }}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

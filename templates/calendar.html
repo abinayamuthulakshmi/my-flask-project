@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('calendar_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-calendar3 me-1"></i>{{ t('calendar_title') }}</span>
+        <h1 class="section-heading mb-1">{{ t('calendar_title') }}</h1>
+        <p class="text-muted small">{{ 'Crop growth timelines, planting seasons, and stage-wise care across supported crops.' if lang == 'en' else 'பயிர்களின் சாகுபடி பருவங்கள் மற்றும் வளர்ச்சி நிலை கால அட்டவணை.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        {% for c in crops %}
+        <div class="col-lg-6">
+            <div class="agri-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ c.name_ta if lang == 'ta' else c.name_en }}</h5>
+                        <div class="small text-muted">{{ c.season_ta if lang == 'ta' else c.season_en }}</div>
+                    </div>
+                    <a href="{{ url_for('main.crop_detail', slug=c.slug) }}" class="btn btn-agri-outline btn-sm">{{ 'Full Guide' if lang == 'en' else 'முழு வழிகாட்டி' }}</a>
+                </div>
+                <hr>
+                {% if c.stages %}
+                <div class="d-grid gap-2">
+                    {% for st in c.stages %}
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light small">
+                        <span class="fw-semibold">{{ st.stage_ta if lang == 'ta' and st.stage_ta else st.stage }}</span>
+                        <span class="badge bg-success-subtle text-success">{{ st.days }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="small text-muted mb-0">{{ c.growing_guide_ta if lang == 'ta' else c.growing_guide_en }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+

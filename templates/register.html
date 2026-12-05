@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_register') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="agri-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <span class="icon-circle mx-auto mb-3"><i class="bi bi-person-plus"></i></span>
+                    <h2 class="section-heading mb-1">{{ t('nav_register') }}</h2>
+                    <p class="small text-muted mb-0">{{ 'Create your free AgriSmart AI farmer account' if lang == 'en' else 'உங்கள் இலவச அக்ரிஸ்மார்ட் AI விவசாயி கணக்கை உருவாக்குங்கள்' }}</p>
+                </div>
+
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Full Name' if lang == 'en' else 'முழுப் பெயர்' }} *</label>
+                            <input type="text" name="full_name" class="form-control rounded-3" required minlength="2">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Email Address' if lang == 'en' else 'மின்னஞ்சல்' }} *</label>
+                            <input type="email" name="email" class="form-control rounded-3" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Phone Number' if lang == 'en' else 'தொலைபேசி எண்' }}</label>
+                            <input type="text" name="phone" class="form-control rounded-3" placeholder="9876543210">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'District' if lang == 'en' else 'மாவட்டம்' }}</label>
+                            <input type="text" name="district" class="form-control rounded-3" placeholder="Thanjavur">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Preferred Language' if lang == 'en' else 'விருப்ப மொழி' }}</label>
+                            <select name="preferred_lang" class="form-select rounded-3">
+                                <option value="en" {% if lang == 'en' %}selected{% endif %}>English</option>
+                                <option value="ta" {% if lang == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Password (min 6 chars)' if lang == 'en' else 'கடவுச்சொல் (குறைந்தது 6 எழுத்து)' }} *</label>
+                            <input type="password" name="password" class="form-control rounded-3" required minlength="6">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ 'Confirm Password' if lang == 'en' else 'கடவுச்சொல் உறுதிப்படுத்தல்' }} *</label>
+                            <input type="password" name="confirm_password" class="form-control rounded-3" required minlength="6">
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-agri btn-lg w-100">{{ t('nav_register') }}</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    {{ 'Already registered?' if lang == 'en' else 'ஏற்கனவே கணக்கு உள்ளதா?' }}
+                    <a href="{{ url_for('auth.login') }}" class="fw-bold text-success text-decoration-none">{{ t('nav_login') }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ t('compare_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-columns-gap me-1"></i>{{ t('compare_title') }}</span>
+        <h1 class="section-heading">{{ t('compare_title') }}</h1>
+        <p class="text-muted">{{ 'Select up to 4 crops to compare seasons, soil pH, irrigation needs, fertilizer practices, and common diseases side by side.' if lang == 'en' else 'பருவம், மண், நீர் பாசனம், உரம் மற்றும் நோய்களை ஒப்பிட 4 பயிர்கள் வரை தேர்வு செய்யவும்.' }}</p>
+    </div>
+
+    <form method="get" class="agri-card p-3 mb-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-12 small fw-bold text-success mb-1">{{ 'Choose Crops to Compare:' if lang == 'en' else 'ஒப்பிட பயிர்களைத் தேர்வு செய்க:' }}</div>
+            <div class="col-lg-10 d-flex flex-wrap gap-2">
+                {% for c in all_crops %}
+                <label class="btn btn-sm {{ 'btn-success' if c.slug in selected_slugs else 'btn-outline-success' }} rounded-pill">
+                    <input type="checkbox" name="crops" value="{{ c.slug }}" class="d-none" {% if c.slug in selected_slugs %}checked{% endif %} onchange="this.form.submit()">
+                    {{ c.name_ta if lang == 'ta' else c.name_en }}
+                </label>
+                {% endfor %}
+            </div>
+            <div class="col-lg-2 text-lg-end">
+                <button type="submit" class="btn btn-agri btn-sm w-100">{{ 'Compare' if lang == 'en' else 'ஒப்பிடு' }}</button>
+            </div>
+        </div>
+    </form>
+
+    {% if compared %}
+    <div class="agri-card p-3 overflow-auto">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-success">
+                <tr>
+                    <th style="min-width: 160px;">{{ 'Attribute' if lang == 'en' else 'விவரம்' }}</th>
+                    {% for item in compared %}
+                        <th style="min-width: 220px;">
+                            <a href="{{ url_for('main.crop_detail', slug=item.crop.slug) }}" class="text-success text-decoration-none">
+                                {{ item.crop.name_ta if lang == 'ta' else item.crop.name_en }}
+                            </a>
+                            <div class="small fw-normal text-muted fst-italic">{{ item.crop.scientific_name }}</div>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody class="small">
+                <tr>
+                    <th>{{ 'Category' if lang == 'en' else 'வகை' }}</th>
+                    {% for item in compared %}<td>{{ item.crop.category }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>{{ 'Best Season' if lang == 'en' else 'சிறந்த பருவம்' }}</th>
+                    {% for item in compared %}<td>{{ item.crop.season_ta if lang == 'ta' else item.crop.season_en }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>{{ 'Soil Management' if lang == 'en' else 'மண் மேலாண்மை' }}</th>
+                    {% for item in compared %}<td>{{ item.crop.soil_guide_ta if lang == 'ta' else item.crop.soil_guide_en }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>{{ 'Irrigation' if lang == 'en' else 'நீர் பாசனம்' }}</th>
+                    {% for item in compared %}<td>{{ item.crop.irrigation_guide_ta if lang == 'ta' else item.crop.irrigation_guide_en }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>{{ 'Fertilizer Guide' if lang == 'en' else 'உர வழிகாட்டி' }}</th>
+                    {% for item in compared %}<td>{{ item.crop.fertilizer_guide_ta if lang == 'ta' else item.crop.fertilizer_guide_en }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th>{{ 'Cataloged Diseases' if lang == 'en' else 'பட்டியல் நோய்கள்' }}</th>
+                    {% for item in compared %}
+                    <td>
+                        {% for d in item.diseases %}
+                            <span class="badge {{ 'bg-success-subtle text-success' if d.is_healthy else 'bg-danger-subtle text-danger' }} me-1 mb-1">
+                                {{ d.name_ta if lang == 'ta' else d.name_en }}
+                            </span>
+                        {% endfor %}
+                    </td>
+                    {% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

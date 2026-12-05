@@ -1,0 +1,37 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Detection Records — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="agri-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">All Disease Detection Records ({{ scans|length }})</h5>
+        <a href="{{ url_for('admin.export_detections_csv') }}" class="btn btn-agri btn-sm"><i class="bi bi-download me-1"></i>Download CSV Report</a>
+    </div>
+    {% if scans %}
+    <div class="table-responsive">
+        <table class="table align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>ID</th><th>Leaf</th><th>Farmer</th><th>Crop</th><th>Diagnosis</th><th>Confidence</th><th>Date</th><th>PDF</th></tr>
+            </thead>
+            <tbody>
+                {% for s in scans %}
+                <tr>
+                    <td>#{{ s.id }}</td>
+                    <td><img src="{{ s.image_path }}" alt="Scan" style="width:44px;height:44px;object-fit:cover;" class="rounded-2"></td>
+                    <td>{{ s.farmer_name or 'Guest' }}<div class="text-muted">{{ s.farmer_email or '' }}</div></td>
+                    <td>{{ s.predicted_crop_name }}</td>
+                    <td><span class="badge {{ 'bg-success' if s.is_healthy else ('bg-secondary' if s.is_unsupported else 'bg-danger') }}">{{ s.predicted_disease_name }}</span></td>
+                    <td>{{ "%.1f"|format((s.confidence_score or 0) * 100) }}%</td>
+                    <td class="text-muted">{{ s.created_at }}</td>
+                    <td><a href="{{ url_for('detect.download_report_pdf', scan_id=s.id) }}" class="btn btn-outline-success btn-sm">PDF</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="small text-muted mb-0">No scan records found yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="agri-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-bold text-success"><i class="bi bi-shield-check me-2"></i>{{ t('admin_title') }}</div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.dashboard' else 'btn-agri-outline' }}">Overview</a>
+            <a href="{{ url_for('admin.manage_crops') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.manage_crops' else 'btn-agri-outline' }}">Crops (20+ Ready)</a>
+            <a href="{{ url_for('admin.manage_diseases') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.manage_diseases' else 'btn-agri-outline' }}">Diseases</a>
+            <a href="{{ url_for('admin.manage_users') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.manage_users' else 'btn-agri-outline' }}">Users</a>
+            <a href="{{ url_for('admin.manage_detections') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.manage_detections' else 'btn-agri-outline' }}">Detection Records</a>
+            <a href="{{ url_for('admin.manage_feedback') }}" class="btn btn-sm {{ 'btn-agri' if request.endpoint == 'admin.manage_feedback' else 'btn-agri-outline' }}">Feedback &amp; Alerts</a>
+        </div>
+    </div>
+    {% block admin_content %}{% endblock %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ t('weather_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <span class="section-tag"><i class="bi bi-cloud-sun me-1"></i>Open-Meteo Live Weather</span>
+            <h1 class="section-heading mb-1">{{ t('weather_title') }}</h1>
+            <p class="text-muted small mb-0">{{ 'Real-time local weather paired with crop disease risk awareness.' if lang == 'en' else 'நேரடி வானிலை மற்றும் பயிர் நோய் ஆபத்து எச்சரிக்கைகள்.' }}</p>
+        </div>
+
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="location" list="districtList" value="{{ location }}" class="form-control rounded-3" placeholder="{{ 'Enter district/city...' if lang == 'en' else 'மாவட்டம்/நகரம்...' }}">
+            <datalist id="districtList">
+                {% for d in districts %}<option value="{{ d }}">{% endfor %}
+            </datalist>
+            <button type="submit" class="btn btn-agri">{{ 'Check' if lang == 'en' else 'பார்' }}</button>
+        </form>
+    </div>
+
+    {% if weather.available %}
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4 h-100" style="background: linear-gradient(135deg, #14532d, #166534); color: #fff;">
+                <div class="small text-white-50 mb-1"><i class="bi bi-geo-alt me-1"></i>{{ weather.location.name }}{% if weather.location.region %}, {{ weather.location.region }}{% endif %}</div>
+                <div class="display-3 fw-bold mb-1">{{ weather.current.temperature_c }}°C</div>
+                <div class="h5 text-white-50 mb-4">{{ weather.current.condition_ta if lang == 'ta' else weather.current.condition_en }}</div>
+                <div class="row g-3 small">
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                            <div class="text-white-50">{{ 'Humidity' if lang == 'en' else 'ஈரப்பதம்' }}</div>
+                            <div class="fw-bold fs-6">{{ weather.current.humidity_pct }}%</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                            <div class="text-white-50">{{ 'Rain' if lang == 'en' else 'மழை' }}</div>
+                            <div class="fw-bold fs-6">{{ weather.current.precipitation_mm }} mm</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded-3 bg-white bg-opacity-10">
+                            <div class="text-white-50">{{ 'Wind' if lang == 'en' else 'காற்று' }}</div>
+                            <div class="fw-bold fs-6">{{ weather.current.wind_kmh }} km/h</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="agri-card p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-shield-exclamation text-success me-2"></i>{{ 'Weather-Related Crop Disease Risk Awareness' if lang == 'en' else 'வானிலை சார்ந்த பயிர் நோய் ஆபத்து எச்சரிக்கைகள்' }}</h5>
+                <div class="d-grid gap-3">
+                    {% for r in weather.disease_risks %}
+                    <div class="p-3 rounded-3 border {{ 'bg-danger-subtle border-danger-subtle' if r.level == 'high' else ('bg-warning-subtle border-warning-subtle' if r.level == 'medium' else 'bg-success-subtle border-success-subtle') }}">
+                        <div class="fw-bold mb-1">{{ r.title_ta if lang == 'ta' else r.title_en }}</div>
+                        <p class="small mb-0">{{ r.detail_ta if lang == 'ta' else r.detail_en }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="agri-card p-4">
+        <h5 class="fw-bold mb-3">{{ '5-Day Agricultural Forecast' if lang == 'en' else '5-நாள் வேளாண் வானிலை முன்னறிவிப்பு' }}</h5>
+        <div class="row g-3">
+            {% for day in weather.forecast %}
+            <div class="col-6 col-md">
+                <div class="p-3 rounded-3 bg-light border text-center h-100">
+                    <div class="small fw-bold text-success mb-1">{{ day.date }}</div>
+                    <div class="small text-muted mb-2">{{ day.condition_ta if lang == 'ta' else day.condition_en }}</div>
+                    <div class="fw-bold">{{ day.temp_max }}° / {{ day.temp_min }}°C</div>
+                    <div class="small text-primary mt-1"><i class="bi bi-cloud-rain me-1"></i>{{ day.rain_mm }} mm</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning rounded-4 shadow-sm">
+        <h6 class="fw-bold mb-1">{{ 'Live Weather Service Unavailable' if lang == 'en' else 'நேரடி வானிலை சேவை தற்போது கிடைக்கவில்லை' }}</h6>
+        <p class="small mb-0">{{ 'Please check your internet connection to load Open-Meteo weather data.' if lang == 'en' else 'Open-Meteo வானிலை தகவலைப் பெற இணைய இணைப்பைச் சரிபார்க்கவும்.' }}</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dashboard_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <span class="section-tag"><i class="bi bi-speedometer2 me-1"></i>{{ t('dashboard_title') }}</span>
+            <h1 class="section-heading mb-0">{{ 'Welcome,' if lang == 'en' else 'நல்வரவு,' }} {{ user.full_name }}</h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri btn-sm"><i class="bi bi-camera me-1"></i>{{ t('btn_detect') }}</a>
+            <a href="{{ url_for('farmer.assistant_page') }}" class="btn btn-agri-outline btn-sm"><i class="bi bi-chat-dots me-1"></i>{{ t('nav_assistant') }}</a>
+            <a href="{{ url_for('farmer.weather_dashboard') }}" class="btn btn-agri-outline btn-sm"><i class="bi bi-cloud-sun me-1"></i>{{ t('nav_weather') }}</a>
+            <a href="{{ url_for('detect.compare_crops') }}" class="btn btn-agri-outline btn-sm"><i class="bi bi-columns-gap me-1"></i>{{ t('compare_title') }}</a>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="small text-muted fw-semibold">{{ t('total_scans') }}</div>
+                <div class="display-6 fw-bold text-success">{{ totals.total }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card" style="border-left-color: #16a34a;">
+                <div class="small text-muted fw-semibold">{{ t('healthy_scans') }}</div>
+                <div class="display-6 fw-bold text-success">{{ totals.healthy }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card" style="border-left-color: #dc2626;">
+                <div class="small text-muted fw-semibold">{{ t('diseased_scans') }}</div>
+                <div class="display-6 fw-bold text-danger">{{ totals.diseased }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Notifications -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="agri-card p-4 h-100">
+                <h5 class="fw-bold mb-3">{{ t('crop_stats') }}</h5>
+                {% if crop_stats %}
+                    <canvas id="cropChart" height="220"></canvas>
+                {% else %}
+                    <p class="small text-muted mb-0">{{ 'Run a crop scan to see crop-wise statistics.' if lang == 'en' else 'பயிர் புள்ளிவிவரங்களைப் பார்க்க இலை ஆய்வு செய்யவும்.' }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="agri-card p-4 h-100">
+                <h5 class="fw-bold mb-3">{{ t('disease_stats') }}</h5>
+                {% if disease_stats %}
+                    <canvas id="diseaseChart" height="220"></canvas>
+                {% else %}
+                    <p class="small text-muted mb-0">{{ 'No disease scan data yet.' if lang == 'en' else 'இதுவரை நோய் ஆய்வு தரவு இல்லை.' }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="agri-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-bell me-1 text-success"></i>{{ 'Notifications' if lang == 'en' else 'அறிவிப்புகள்' }}</h5>
+                    <form method="post" action="{{ url_for('farmer.mark_notifications_read') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="btn btn-link btn-sm text-decoration-none p-0">{{ 'Mark read' if lang == 'en' else 'படித்ததாக குறி' }}</button>
+                    </form>
+                </div>
+                <div class="d-grid gap-2">
+                    {% for n in notifications %}
+                    <div class="p-2 rounded-3 border small {{ 'bg-warning-subtle' if n.category == 'warning' else 'bg-light' }}">
+                        <div class="fw-bold">{{ n.title_ta if lang == 'ta' else n.title_en }}</div>
+                        <div class="text-muted">{{ n.message_ta if lang == 'ta' else n.message_en }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Analysis Table -->
+    <div class="agri-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">{{ t('recent_analysis') }}</h5>
+            <a href="{{ url_for('detect.scan_history') }}" class="btn btn-agri-outline btn-sm">{{ 'Full History' if lang == 'en' else 'முழு வரலாறு' }} →</a>
+        </div>
+        {% if recent_scans %}
+        <div class="table-responsive">
+            <table class="table align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ 'Image' if lang == 'en' else 'படம்' }}</th>
+                        <th>{{ 'Crop' if lang == 'en' else 'பயிர்' }}</th>
+                        <th>{{ 'Diagnosis' if lang == 'en' else 'முடிவு' }}</th>
+                        <th>{{ 'Confidence' if lang == 'en' else 'நம்பகத்தன்மை' }}</th>
+                        <th>{{ 'Date' if lang == 'en' else 'தேதி' }}</th>
+                        <th>PDF</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in recent_scans %}
+                    <tr>
+                        <td><img src="{{ s.image_path }}" alt="Leaf" style="width:44px;height:44px;object-fit:cover;" class="rounded-2"></td>
+                        <td class="fw-semibold">{{ s.crop_name_ta if lang == 'ta' and s.crop_name_ta else s.predicted_crop_name }}</td>
+                        <td>
+                            <span class="badge {{ 'bg-success' if s.is_healthy else ('bg-secondary' if s.is_unsupported else 'bg-danger') }}">
+                                {{ s.disease_name_ta if lang == 'ta' and s.disease_name_ta else s.predicted_disease_name }}
+                            </span>
+                        </td>
+                        <td>{{ "%.1f"|format((s.confidence_score or 0) * 100) }}%</td>
+                        <td class="text-muted">{{ s.created_at }}</td>
+                        <td><a href="{{ url_for('detect.download_report_pdf', scan_id=s.id) }}" class="btn btn-sm btn-outline-success">PDF</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">{{ 'No scans yet. Start by analyzing a leaf image!' if lang == 'en' else 'இதுவரை ஆய்வுகள் இல்லை. இலைப் படத்தை ஆய்வு செய்து தொடங்கவும்!' }}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const cropData = {{ crop_stats|tojson }};
+const diseaseData = {{ disease_stats|tojson }};
+
+if (cropData.length > 0) {
+    new Chart(document.getElementById("cropChart"), {
+        type: "doughnut",
+        data: {
+            labels: cropData.map(x => x.label),
+            datasets: [{ data: cropData.map(x => x.cnt), backgroundColor: ["#166534", "#22c55e", "#84cc16", "#0ea5e9", "#f59e0b", "#ef4444"] }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+    });
+}
+
+if (diseaseData.length > 0) {
+    new Chart(document.getElementById("diseaseChart"), {
+        type: "bar",
+        data: {
+            labels: diseaseData.map(x => x.label),
+            datasets: [{ label: "Scans", data: diseaseData.map(x => x.cnt), backgroundColor: "#22c55e", borderRadius: 6 }]
+        },
+        options: { indexAxis: "y", plugins: { legend: { display: false } } }
+    });
+}
+</script>
+{% endblock %}
+

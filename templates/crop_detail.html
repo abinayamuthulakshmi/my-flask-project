@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ crop.name_ta if lang == 'ta' else crop.name_en }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ t('nav_home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('main.crops_list') }}">{{ t('nav_crops') }}</a></li>
+            <li class="breadcrumb-item active">{{ crop.name_ta if lang == 'ta' else crop.name_en }}</li>
+        </ol>
+    </nav>
+
+    <div class="agri-card p-4 p-lg-5 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <span class="section-tag">{{ crop.category }}</span>
+                <h1 class="section-heading mb-1">{{ crop.name_ta if lang == 'ta' else crop.name_en }} ({{ crop.name_en if lang == 'ta' else crop.name_ta }})</h1>
+                <div class="text-muted fst-italic">{{ crop.scientific_name }}</div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-agri-outline btn-sm" onclick="agriSpeak(`{{ (crop.growing_guide_ta if lang == 'ta' else crop.growing_guide_en)|replace('`','') }}`, '{{ lang }}')">
+                    <i class="bi bi-volume-up me-1"></i>{{ t('btn_speak_report') }}
+                </button>
+                <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri btn-sm">{{ t('btn_detect') }}</a>
+            </div>
+        </div>
+
+        <div class="row g-4 small">
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold text-success"><i class="bi bi-calendar-event me-2"></i>{{ 'Best Growing Season' if lang == 'en' else 'சாகுபடி பருவம்' }}</h6>
+                    <p class="mb-0">{{ crop.season_ta if lang == 'ta' else crop.season_en }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold text-success"><i class="bi bi-layers me-2"></i>{{ 'Soil Management' if lang == 'en' else 'மண் மேலாண்மை' }}</h6>
+                    <p class="mb-0">{{ crop.soil_guide_ta if lang == 'ta' else crop.soil_guide_en }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold text-success"><i class="bi bi-droplet me-2"></i>{{ 'Irrigation Guidance' if lang == 'en' else 'நீர் பாசன வழிகாட்டி' }}</h6>
+                    <p class="mb-0">{{ crop.irrigation_guide_ta if lang == 'ta' else crop.irrigation_guide_en }}</p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold text-success"><i class="bi bi-bag-check me-2"></i>{{ 'Fertilizer & Nutrition' if lang == 'en' else 'உர மேலாண்மை' }}</h6>
+                    <p class="mb-0">{{ crop.fertilizer_guide_ta if lang == 'ta' else crop.fertilizer_guide_en }}</p>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="p-3 rounded-3 bg-success-subtle border border-success-subtle">
+                    <h6 class="fw-bold text-success"><i class="bi bi-journal-check me-2"></i>{{ 'Cultivation & Disease Prevention Guide' if lang == 'en' else 'சாகுபடி & நோய் தடுப்பு வழிகாட்டி' }}</h6>
+                    <p class="mb-0">{{ crop.growing_guide_ta if lang == 'ta' else crop.growing_guide_en }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if calendar_stages %}
+    <div class="agri-card p-4 mb-4">
+        <h4 class="section-heading mb-3"><i class="bi bi-calendar3 text-success me-2"></i>{{ 'Crop Growth Calendar' if lang == 'en' else 'பயிர் வளர்ச்சி நாட்காட்டி' }}</h4>
+        <div class="row g-3">
+            {% for st in calendar_stages %}
+            <div class="col-md-3">
+                <div class="p-3 rounded-3 border bg-light h-100">
+                    <span class="badge bg-success mb-2">{{ st.days }}</span>
+                    <div class="fw-bold small">{{ st.stage_ta if lang == 'ta' and st.stage_ta else st.stage }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if diseases %}
+    <div class="agri-card p-4">
+        <h4 class="section-heading mb-3"><i class="bi bi-bug text-success me-2"></i>{{ 'Cataloged Leaf Health & Disease Profiles' if lang == 'en' else 'பட்டியல் இலை ஆரோக்கியம் & நோய்கள்' }}</h4>
+        <div class="row g-3">
+            {% for dis in diseases %}
+            <div class="col-md-6">
+                <div class="p-3 rounded-3 border h-100">
+                    <span class="badge {{ 'bg-success' if dis.is_healthy else 'bg-danger' }} mb-2">
+                        {{ 'Healthy' if dis.is_healthy else 'Disease' }}
+                    </span>
+                    <h6 class="fw-bold">{{ dis.name_ta if lang == 'ta' else dis.name_en }}</h6>
+                    <p class="small text-muted mb-2">{{ dis.description_ta if lang == 'ta' else dis.description_en }}</p>
+                    <p class="small mb-1"><strong>{{ t('symptoms') }}:</strong> {{ dis.symptoms_ta if lang == 'ta' else dis.symptoms_en }}</p>
+                    <p class="small mb-0"><strong>{{ t('prevention') }}:</strong> {{ dis.prevention_ta if lang == 'ta' else dis.prevention_en }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

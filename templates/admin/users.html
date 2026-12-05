@@ -1,0 +1,39 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}User Management — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="agri-card p-4">
+    <h5 class="fw-bold mb-3">Registered Users &amp; Farmers ({{ users|length }})</h5>
+    <div class="table-responsive">
+        <table class="table align-middle small mb-0">
+            <thead class="table-light">
+                <tr><th>Name</th><th>Email</th><th>Role</th><th>District</th><th>Scans</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="fw-semibold">{{ u.full_name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge {{ 'bg-dark' if u.role == 'admin' else 'bg-success-subtle text-success' }}">{{ u.role }}</span></td>
+                    <td>{{ u.district or '-' }}</td>
+                    <td>{{ u.scan_count }}</td>
+                    <td><span class="badge {{ 'bg-success' if u.is_active else 'bg-danger' }}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+                    <td>
+                        {% if u.id != current_user.id %}
+                        <form method="post" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                        </form>
+                        {% else %}
+                            <span class="text-muted">Current Admin</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

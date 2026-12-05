@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t('gallery_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <span class="section-tag"><i class="bi bi-images me-1"></i>{{ t('gallery_title') }}</span>
+            <h1 class="section-heading mb-0">{{ t('gallery_title') }}</h1>
+        </div>
+        <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri btn-sm">{{ t('btn_detect') }}</a>
+    </div>
+
+    {% if scans %}
+    <div class="row g-4">
+        {% for s in scans %}
+        <div class="col-sm-6 col-md-4 col-lg-3">
+            <div class="agri-card agri-card-hover overflow-hidden h-100 d-flex flex-column">
+                <img src="{{ s.image_path }}" alt="Leaf Scan" class="w-100" style="height: 190px; object-fit: cover;">
+                <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
+                    <div>
+                        <span class="badge {{ 'bg-success' if s.is_healthy else ('bg-secondary' if s.is_unsupported else 'bg-danger') }} mb-2">
+                            {{ "%.1f"|format((s.confidence_score or 0) * 100) }}%
+                        </span>
+                        <h6 class="fw-bold mb-1">{{ s.crop_name_ta if lang == 'ta' and s.crop_name_ta else s.predicted_crop_name }}</h6>
+                        <p class="small text-muted mb-2">{{ s.disease_name_ta if lang == 'ta' and s.disease_name_ta else s.predicted_disease_name }}</p>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                        <span class="text-muted">{{ s.created_at[:10] }}</span>
+                        <a href="{{ url_for('detect.download_report_pdf', scan_id=s.id) }}" class="text-success fw-bold text-decoration-none">PDF ↓</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="agri-card p-5 text-center">
+        <p class="text-muted mb-2">{{ 'No scanned leaf images yet.' if lang == 'en' else 'இதுவரை ஸ்கேன் செய்த படங்கள் இல்லை.' }}</p>
+        <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri btn-sm">{{ t('btn_detect') }}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

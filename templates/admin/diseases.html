@@ -1,0 +1,86 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Disease Management — Admin{% endblock %}
+
+{% block admin_content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="agri-card p-4">
+            <h5 class="fw-bold mb-3">Add Disease Information</h5>
+            <form method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-2 small">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Crop *</label>
+                        <select name="crop_id" class="form-select form-select-sm" required>
+                            {% for c in crops %}<option value="{{ c.id }}">{{ c.name_en }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Model Class Key *</label>
+                        <input type="text" name="class_key" class="form-control form-control-sm" required placeholder="e.g. Tomato___Bacterial_spot">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Disease Name (EN) *</label>
+                        <input type="text" name="name_en" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">Disease Name (TA)</label>
+                        <input type="text" name="name_ta" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Description (EN) *</label>
+                        <textarea name="description_en" rows="2" class="form-control form-control-sm" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Symptoms (EN)</label>
+                        <textarea name="symptoms_en" rows="2" class="form-control form-control-sm"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Possible Causes (EN)</label>
+                        <textarea name="causes_en" rows="2" class="form-control form-control-sm"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Prevention Methods (EN)</label>
+                        <textarea name="prevention_en" rows="2" class="form-control form-control-sm"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Treatment &amp; Crop Management (EN)</label>
+                        <textarea name="treatment_en" rows="2" class="form-control form-control-sm"></textarea>
+                    </div>
+                    <div class="col-12 form-check ms-1 my-2">
+                        <input type="checkbox" name="is_healthy" class="form-check-input" id="isHealthyChk">
+                        <label for="isHealthyChk" class="form-check-label">Mark as Healthy Class</label>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-agri btn-sm w-100">Save Disease Info</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="agri-card p-4">
+            <h5 class="fw-bold mb-3">Cataloged Diseases ({{ diseases|length }})</h5>
+            <div class="table-responsive">
+                <table class="table align-middle small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Crop</th><th>Class Key</th><th>Disease Name</th><th>Type</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for d in diseases %}
+                        <tr>
+                            <td class="fw-semibold">{{ d.crop_name }}</td>
+                            <td><code>{{ d.class_key }}</code></td>
+                            <td>{{ d.name_en }} / {{ d.name_ta }}</td>
+                            <td><span class="badge {{ 'bg-success' if d.is_healthy else 'bg-danger' }}">{{ 'Healthy' if d.is_healthy else 'Disease' }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

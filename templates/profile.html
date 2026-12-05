@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_profile') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 820px;">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-person-gear me-1"></i>{{ t('nav_profile') }}</span>
+        <h1 class="section-heading mb-1">{{ 'Farmer Profile & Preferences' if lang == 'en' else 'விவசாயி சுயவிவரம் & அமைப்புகள்' }}</h1>
+        <p class="text-muted small">{{ user.email }} • {{ 'Role:' if lang == 'en' else 'பங்கு:' }} <span class="badge bg-success-subtle text-success text-uppercase">{{ user.role }}</span></p>
+    </div>
+
+    <div class="agri-card p-4 p-md-5">
+        <form method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Full Name' if lang == 'en' else 'முழுப் பெயர்' }}</label>
+                    <input type="text" name="full_name" class="form-control rounded-3" value="{{ user.full_name }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Preferred Language' if lang == 'en' else 'விருப்ப மொழி' }}</label>
+                    <select name="preferred_lang" class="form-select rounded-3">
+                        <option value="en" {% if user.preferred_lang == 'en' %}selected{% endif %}>English</option>
+                        <option value="ta" {% if user.preferred_lang == 'ta' %}selected{% endif %}>தமிழ் (Tamil)</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Phone' if lang == 'en' else 'தொலைபேசி' }}</label>
+                    <input type="text" name="phone" class="form-control rounded-3" value="{{ profile.phone }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'District' if lang == 'en' else 'மாவட்டம்' }}</label>
+                    <input type="text" name="district" class="form-control rounded-3" value="{{ profile.district }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'State' if lang == 'en' else 'மாநிலம்' }}</label>
+                    <input type="text" name="state" class="form-control rounded-3" value="{{ profile.state }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Farm Size (Acres)' if lang == 'en' else 'நில அளவு (ஏக்கர்)' }}</label>
+                    <input type="number" step="0.1" name="farm_size_acres" class="form-control rounded-3" value="{{ profile.farm_size_acres }}">
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label fw-semibold">{{ 'Primary Crops Grown' if lang == 'en' else 'முக்கிய பயிர்கள்' }}</label>
+                    <input type="text" name="primary_crops" class="form-control rounded-3" value="{{ profile.primary_crops }}" placeholder="Rice, Tomato, Chilli">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Soil Type' if lang == 'en' else 'மண் வகை' }}</label>
+                    <input type="text" name="soil_type" class="form-control rounded-3" value="{{ profile.soil_type }}" placeholder="Alluvial / Red Loam / Black Cotton">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ 'Irrigation Method' if lang == 'en' else 'நீர் பாசன முறை' }}</label>
+                    <input type="text" name="irrigation_type" class="form-control rounded-3" value="{{ profile.irrigation_type }}" placeholder="Drip / Canal / Borewell">
+                </div>
+                <div class="col-12">
+                    <hr class="my-2">
+                    <label class="form-label fw-semibold">{{ 'New Password (optional, leave blank to keep current)' if lang == 'en' else 'புதிய கடவுச்சொல் (தேவையெனில் மட்டும்)' }}</label>
+                    <input type="password" name="new_password" class="form-control rounded-3" minlength="6" placeholder="••••••••">
+                </div>
+                <div class="col-12 mt-3">
+                    <button type="submit" class="btn btn-agri px-4">{{ 'Save Changes' if lang == 'en' else 'மாற்றங்களைச் சேமி' }}</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

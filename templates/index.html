@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}{{ t('brand_name') }} — Smart Farming Starts with Smarter AI{% endblock %}
+
+{% block content %}
+<!-- 2 & 3 & 4: Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 animate-fade-up">
+                <span class="hero-badge mb-3">
+                    <i class="bi bi-stars text-warning"></i> {{ t('hero_badge') }}
+                </span>
+                <h1 class="hero-title mb-3">{{ t('hero_title') }}</h1>
+                <p class="lead text-white-50 mb-4">{{ t('hero_subtitle') }}</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('detect.detect_page') }}" class="btn btn-light btn-lg fw-bold text-success px-4 py-3 rounded-3 shadow">
+                        <i class="bi bi-camera-fill me-2"></i>{{ t('btn_detect') }}
+                    </a>
+                    <a href="#features" class="btn btn-outline-light btn-lg fw-semibold px-4 py-3 rounded-3">
+                        <i class="bi bi-grid me-2"></i>{{ t('btn_explore') }}
+                    </a>
+                </div>
+                <div class="d-flex flex-wrap gap-4 mt-4 pt-2 small text-white-50">
+                    <span><i class="bi bi-check-circle-fill text-success me-1"></i> MobileNetV2 Transfer Learning</span>
+                    <span><i class="bi bi-check-circle-fill text-success me-1"></i> OpenCV Quality Check</span>
+                    <span><i class="bi bi-check-circle-fill text-success me-1"></i> தமிழ் & English Voice</span>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="hero-glass-card shadow-lg">
+                    <img src="{{ url_for('static', filename='images/ai-showcase.png') }}"
+                         onerror="this.style.display='none'"
+                         alt="AgriSmart AI Leaf Scan"
+                         class="img-fluid rounded-4 mb-3 w-100" style="max-height: 240px; object-fit: cover;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-success-subtle text-success-emphasis px-3 py-2 rounded-pill">
+                            <i class="bi bi-cpu me-1"></i> {{ 'AI Leaf Diagnostics' if lang == 'en' else 'AI இலைப் பரிசோதனை' }}
+                        </span>
+                        <span class="small text-white-50">{{ 'Expandable to 20+ Crops' if lang == 'en' else '20+ பயிர்களுக்கு விரிவாக்கம்' }}</span>
+                    </div>
+                    <p class="small text-white mb-0">
+                        {% if lang == 'ta' %}
+                            தானியங்கி பயிர் அடையாளம், மங்கலான பட எச்சரிக்கை, தமிழ் குரல் விளக்கம் மற்றும் உடனடி PDF அறிக்கை.
+                        {% else %}
+                            Supports automatic crop identification, manual selection, blurry/invalid photo filtering, low-confidence warnings, and downloadable PDF reports.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 5: Animated Statistics -->
+<section class="py-5" style="margin-top: -2rem; position: relative; z-index: 2;">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-6 col-lg-3">
+                <div class="stat-card h-100">
+                    <div class="h2 fw-extrabold text-success mb-1" data-count="{{ stats.crops }}" data-suffix="+">{{ stats.crops }}+</div>
+                    <div class="small fw-semibold text-muted">{{ t('stat_crops') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card h-100">
+                    <div class="h2 fw-extrabold text-success mb-1" data-count="{{ stats.diseases }}" data-suffix="+">{{ stats.diseases }}+</div>
+                    <div class="small fw-semibold text-muted">{{ t('stat_diseases') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card h-100">
+                    <div class="h2 fw-extrabold text-success mb-1" data-count="2" data-suffix="">2</div>
+                    <div class="small fw-semibold text-muted">{{ t('stat_languages') }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card h-100">
+                    <div class="h2 fw-extrabold text-success mb-1" data-count="{{ stats.scans if stats.scans > 0 else 100 }}" data-suffix="{{ '+' if stats.scans > 0 else '%' }}">100%</div>
+                    <div class="small fw-semibold text-muted">{{ t('stat_reports') if stats.scans == 0 else t('total_scans') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6: Supported Crops Gallery -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4">
+            <div>
+                <span class="section-tag">{{ 'MULTI-CROP ARCHITECTURE' if lang == 'en' else 'பல்பயிர் கட்டமைப்பு' }}</span>
+                <h2 class="section-heading mb-1">{{ 'Supported Crops & Growing Guides' if lang == 'en' else 'ஆதரிக்கப்படும் பயிர்கள் & வழிகாட்டிகள்' }}</h2>
+                <p class="text-muted mb-0">{{ 'Designed to scale seamlessly from 8+ core crops to 20+ regional crops.' if lang == 'en' else '8+ முக்கிய பயிர்களிலிருந்து 20+ பயிர்களுக்கு எளிதில் விரிவாக்கக்கூடியது.' }}</p>
+            </div>
+            <a href="{{ url_for('main.crops_list') }}" class="btn btn-agri-outline btn-sm mt-3 mt-md-0">{{ 'All Crops' if lang == 'en' else 'அனைத்து பயிர்கள்' }} →</a>
+        </div>
+
+        <div class="row g-3">
+            {% for crop in crops[:8] %}
+            <div class="col-6 col-md-4 col-lg-3">
+                <a href="{{ url_for('main.crop_detail', slug=crop.slug) }}" class="text-decoration-none text-dark">
+                    <div class="agri-card agri-card-hover p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="icon-circle"><i class="bi bi-flower2"></i></span>
+                                {% if crop.is_supported_ai %}
+                                    <span class="crop-badge-pill bg-success-subtle text-success">AI Ready</span>
+                                {% else %}
+                                    <span class="crop-badge-pill bg-secondary-subtle text-secondary">Guide</span>
+                                {% endif %}
+                            </div>
+                            <h5 class="fw-bold mb-1">{{ crop.name_ta if lang == 'ta' else crop.name_en }}</h5>
+                            <div class="small text-muted fst-italic mb-2">{{ crop.scientific_name }}</div>
+                        </div>
+                        <div class="small text-success fw-semibold">{{ crop.category }} →</div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 7: How It Works -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="section-tag">{{ 'SIMPLE 3-STEP WORKFLOW' if lang == 'en' else 'எளிய 3-படி செயல்முறை' }}</span>
+            <h2 class="section-heading">{{ 'How AgriSmart AI Works' if lang == 'en' else 'அக்ரிஸ்மார்ட் AI எவ்வாறு செயல்படுகிறது' }}</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100 text-center">
+                    <div class="icon-circle mx-auto mb-3"><i class="bi bi-cloud-arrow-up"></i></div>
+                    <h5 class="fw-bold">1. {{ 'Upload or Capture Leaf' if lang == 'en' else 'இலைப் படத்தை பதிவேற்றவும்' }}</h5>
+                    <p class="text-muted small mb-0">
+                        {{ 'Drag & drop one or multiple leaf photos, browse files, or capture directly via live camera. Choose Auto-Detect or manual crop.' if lang == 'en' else 'ஒன்று அல்லது பல இலைப் படங்களை பதிவேற்றவும் அல்லது நேரடி கேமரா மூலம் படம் எடுக்கவும்.' }}
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100 text-center">
+                    <div class="icon-circle mx-auto mb-3"><i class="bi bi-cpu"></i></div>
+                    <h5 class="fw-bold">2. {{ 'OpenCV & MobileNetV2 AI' if lang == 'en' else 'OpenCV & MobileNetV2 ஆய்வு' }}</h5>
+                    <p class="text-muted small mb-0">
+                        {{ 'OpenCV verifies focus, lighting, and foliage before MobileNetV2 outputs genuine probabilities and flags low-confidence scans.' if lang == 'en' else 'படத்தின் தெளிவை OpenCV சோதித்த பின் MobileNetV2 உண்மையான நம்பகத்தன்மை மதிப்பெண்ணுடன் நோயைக் கணிக்கும்.' }}
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100 text-center">
+                    <div class="icon-circle mx-auto mb-3"><i class="bi bi-file-earmark-medical"></i></div>
+                    <h5 class="fw-bold">3. {{ 'Guidance, Voice & PDF' if lang == 'en' else 'வழிகாட்டுதல், குரல் & PDF' }}</h5>
+                    <p class="text-muted small mb-0">
+                        {{ 'Review verified symptoms, prevention, safe crop management, listen in Tamil/English voice, and download a PDF report.' if lang == 'en' else 'அறிகுறிகள், தடுப்பு முறைகளை தமிழ்/ஆங்கில குரலில் கேட்டு PDF அறிக்கையாகப் பதிவிறக்கவும்.' }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 8: AI Disease Detection Showcase -->
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="agri-card p-3">
+                    <img src="{{ url_for('static', filename='images/ai-showcase.png') }}"
+                         onerror="this.src='{{ url_for('static', filename='images/hero-farm.png') }}'"
+                         alt="AI Disease Detection Showcase"
+                         class="img-fluid rounded-4 w-100" style="max-height: 360px; object-fit: cover;">
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <span class="section-tag">{{ 'REAL AI TRANSPARENCY' if lang == 'en' else 'நம்பகமான AI வெளிப்படைத்தன்மை' }}</span>
+                <h2 class="section-heading mb-3">{{ 'Accurate Diagnostics Without Guesswork' if lang == 'en' else 'போலி கணிப்புகள் இல்லாத துல்லியமான ஆய்வு' }}</h2>
+                <p class="text-muted">
+                    {{ 'Every scan displays genuine MobileNetV2 confidence scores, rejects blurry or non-leaf images, warns when confidence is low, and never fabricates pesticide dosages.' if lang == 'en' else 'மங்கலான அல்லது பயிரற்ற படங்களை முன்கூட்டியே நிராகரித்து, குறைந்த நம்பகத்தன்மை எச்சரிக்கையுடன் பாதுகாப்பான வேளாண் ஆலோசனையை வழங்குகிறது.' }}
+                </p>
+                <ul class="list-unstyled d-grid gap-2 mb-4">
+                    <li><i class="bi bi-check2-circle text-success me-2"></i>{{ 'Automatic crop identification & manual crop override' if lang == 'en' else 'தானியங்கி மற்றும் கைமுறை பயிர் தேர்வு' }}</li>
+                    <li><i class="bi bi-check2-circle text-success me-2"></i>{{ 'Multi-image batch scanning in a single session' if lang == 'en' else 'ஒரே நேரத்தில் பல இலைப் படங்களை ஆய்வு செய்தல்' }}</li>
+                    <li><i class="bi bi-check2-circle text-success me-2"></i>{{ 'Downloadable PDF report + Tamil/English Text-to-Speech' if lang == 'en' else 'பதிவிறக்கக்கூடிய PDF அறிக்கை + தமிழ்/ஆங்கில குரல் வாசிப்பு' }}</li>
+                </ul>
+                <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri">{{ t('btn_detect') }} →</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 9: Farmer Assistance Features -->
+<section id="features" class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="section-tag">{{ 'COMPLETE SMART FARMING SUITE' if lang == 'en' else 'முழுமையான ஸ்மார்ட் விவசாயத் தொகுப்பு' }}</span>
+            <h2 class="section-heading">{{ 'Smart Farmer Assistance Features' if lang == 'en' else 'விவசாயி உதவிச் சிறப்பம்சங்கள்' }}</h2>
+        </div>
+        <div class="row g-4">
+            {% set feats = [
+                ('bi-chat-dots', 'AI Farming Chatbot', 'AI விவசாய உதவியாளர்', 'Ask crop, soil, fertilizer, and disease questions in English or Tamil.', 'பயிர், மண், உரம் மற்றும் நோய் சந்தேகங்களை தமிழ் அல்லது ஆங்கிலத்தில் கேளுங்கள்.', url_for('farmer.assistant_page')),
+                ('bi-cloud-sun', 'Weather & Disease Risk', 'வானிலை & நோய் ஆபத்து', 'Live Open-Meteo forecasts paired with humidity & blight risk alerts.', 'மாவட்ட நேரடி வானிலையுடன் பூஞ்சை & இலைக்கருகல் ஆபத்து எச்சரிக்கைகள்.', url_for('farmer.weather_dashboard')),
+                ('bi-calendar3', 'Crop Calendar & Guides', 'பயிர் நாட்காட்டி & வழிகாட்டி', 'Stage-by-stage timelines, soil pH, irrigation & fertilizer advice.', 'நடவு முதல் அறுவடை வரையிலான கால அட்டவணை மற்றும் உர/நீர் வழிகாட்டுதல்.', url_for('farmer.crop_calendar')),
+                ('bi-columns-gap', 'Multi-Crop Comparison', 'பல்பயிர் ஒப்பீடு', 'Compare seasons, soil needs, irrigation & diseases across crops.', 'பயிர்களின் பருவம், மண் மற்றும் நோய்களை அருகருகே ஒப்பிட்டுப் பாருங்கள்.', url_for('detect.compare_crops')),
+                ('bi-bar-chart-line', 'Farmer Analytics Dashboard', 'விவசாயி புள்ளிவிவர டாஷ்போர்டு', 'Track healthy vs diseased scans with interactive Chart.js graphs.', 'ஆரோக்கியமான மற்றும் நோயுற்ற பயிர் ஆய்வுகளை வரைபடங்களில் கண்காணிக்கவும்.', url_for('farmer.dashboard')),
+                ('bi-file-earmark-pdf', 'PDF & Voice Reports', 'PDF & குரல் அறிக்கைகள்', 'Export scan reports as PDF and listen to summaries aloud.', 'ஆய்வு முடிவுகளை PDF-ஆகப் பதிவிறக்கி குரல் மூலம் கேட்கலாம்.', url_for('detect.detect_page'))
+            ] %}
+            {% for icon, title_en, title_ta, desc_en, desc_ta, link in feats %}
+            <div class="col-md-6 col-lg-4">
+                <a href="{{ link }}" class="text-decoration-none text-dark">
+                    <div class="agri-card agri-card-hover p-4 h-100">
+                        <div class="icon-circle mb-3"><i class="bi {{ icon }}"></i></div>
+                        <h5 class="fw-bold">{{ title_ta if lang == 'ta' else title_en }}</h5>
+                        <p class="small text-muted mb-0">{{ desc_ta if lang == 'ta' else desc_en }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 10: Tamil & English Support Showcase -->
+<section class="py-5">
+    <div class="container">
+        <div class="agri-card p-4 p-lg-5" style="background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%); border: 1px solid #bbf7d0;">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="section-tag">தமிழ் & ENGLISH BILINGUAL</span>
+                    <h2 class="section-heading mb-3">{{ 'Built for Every Farmer — in Tamil & English' if lang == 'en' else 'ஒவ்வொரு விவசாயிக்கும் — தமிழ் மற்றும் ஆங்கிலத்தில்' }}</h2>
+                    <p class="text-muted mb-4">
+                        {{ 'Switch languages anytime from the top bar. Ask questions using Tamil voice input and listen to disease reports read aloud clearly.' if lang == 'en' else 'எப்போது வேண்டுமானாலும் தமிழ் மற்றும் ஆங்கிலத்திற்கு மாறலாம். தமிழ் குரல் மூலம் கேள்வி கேட்டு, நோய் அறிக்கையை ஒலியாகக் கேட்கலாம்.' }}
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ url_for('main.set_language', lang='ta') }}" class="btn btn-agri btn-sm">தமிழில் தொடரவும்</a>
+                        <a href="{{ url_for('main.set_language', lang='en') }}" class="btn btn-agri-outline btn-sm">Continue in English</a>
+                        <button type="button" class="btn btn-outline-success btn-sm" onclick="agriSpeak('வணக்கம்! அக்ரிஸ்மார்ட் AI உங்கள் பயிர் நோய்களைக் கண்டறிய உதவுகிறது.', 'ta')">
+                            <i class="bi bi-volume-up me-1"></i>{{ 'Hear Tamil Demo' if lang == 'en' else 'தமிழ் குரல் மாதிரி' }}
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="bg-white rounded-4 p-4 shadow-sm border border-success-subtle">
+                        <div class="small text-success fw-bold mb-1">AI உதவியாளர் / AI Assistant</div>
+                        <p class="mb-2 fw-semibold">"தக்காளி இலைக்கருகல் நோய் அறிகுறிகள் என்ன?"</p>
+                        <p class="small text-muted mb-0">→ வட்ட வளையங்களுடன் கூடிய அடர் பழுப்புப் புள்ளிகள் மஞ்சள் ஓரத்துடன் கீழ் இலைகளில் தோன்றும். பாதிக்கப்பட்ட இலைகளை அகற்றி தோட்டக்கலை அலுவலரை அணுகவும்.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 11: Why Choose AgriSmart AI -->
+<section class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="section-tag">{{ 'RELIABLE & ETHICAL AI' if lang == 'en' else 'நம்பகமான & பாதுகாப்பான AI' }}</span>
+            <h2 class="section-heading">{{ 'Why Choose AgriSmart AI' if lang == 'en' else 'ஏன் அக்ரிஸ்மார்ட் AI?' }}</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="agri-card p-4 h-100">
+                    <i class="bi bi-shield-check fs-2 text-success mb-2 d-block"></i>
+                    <h6 class="fw-bold">{{ 'No Fake Predictions' if lang == 'en' else 'போலி கணிப்புகள் இல்லை' }}</h6>
+                    <p class="small text-muted mb-0">{{ 'Displays real TensorFlow/MobileNetV2 scores and warns on low confidence.' if lang == 'en' else 'உண்மையான MobileNetV2 மதிப்பெண்ணை மட்டுமே காட்டும்.' }}</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="agri-card p-4 h-100">
+                    <i class="bi bi-eye fs-2 text-success mb-2 d-block"></i>
+                    <h6 class="fw-bold">{{ 'Blurry Image Protection' if lang == 'en' else 'மங்கலான படத் தடுப்பு' }}</h6>
+                    <p class="small text-muted mb-0">{{ 'OpenCV rejects blurry, dark, or non-leaf uploads before classification.' if lang == 'en' else 'மங்கலான அல்லது இலை இல்லாத படங்களை OpenCV முன்பே தடுக்கும்.' }}</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="agri-card p-4 h-100">
+                    <i class="bi bi-heart-pulse fs-2 text-success mb-2 d-block"></i>
+                    <h6 class="fw-bold">{{ 'Safe Recommendations' if lang == 'en' else 'பாதுகாப்பான பரிந்துரைகள்' }}</h6>
+                    <p class="small text-muted mb-0">{{ 'Never fabricates chemical dosages; emphasizes IPM and KVK guidance.' if lang == 'en' else 'தவறான மருந்து அளவுகளைத் தவிர்த்து பாதுகாப்பான மேலாண்மையை வழங்குகிறது.' }}</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="agri-card p-4 h-100">
+                    <i class="bi bi-diagram-3 fs-2 text-success mb-2 d-block"></i>
+                    <h6 class="fw-bold">{{ '20+ Crop Scalable' if lang == 'en' else '20+ பயிர் விரிவாக்கம்' }}</h6>
+                    <p class="small text-muted mb-0">{{ 'Admin panel lets you add new crops and disease guides without rewriting code.' if lang == 'en' else 'நிர்வாகப் பலகையில் புதிய பயிர்களையும் நோய்களையும் எளிதில் சேர்க்கலாம்.' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 12: Sample Testimonials (Clearly Labelled) -->
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="section-tag">{{ 'SAMPLE FARMER STORIES (ILLUSTRATIVE)' if lang == 'en' else 'மாதிரி விவசாயி கருத்துக்கள்' }}</span>
+            <h2 class="section-heading">{{ 'How Farmers Benefit from Smart Diagnostics' if lang == 'en' else 'விவசாயிகளுக்கு கிடைக்கும் நன்மைகள்' }}</h2>
+            <p class="small text-muted">{{ 'Note: The examples below represent sample demonstration personas for project showcase.' if lang == 'en' else 'குறிப்பு: கீழே உள்ளவை திட்ட செயல்விளக்கத்திற்கான மாதிரி கருத்துக்கள் ஆகும்.' }}</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100">
+                    <div class="text-warning mb-2"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                    <p class="small text-muted">"Checking rice leaves early during Samba season and hearing the Tamil audio summary helped me understand leaf blast prevention quickly." — <strong>Sample Farmer Persona, Thanjavur</strong></p>
+                    <span class="badge bg-light text-muted border">Sample Content</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100">
+                    <div class="text-warning mb-2"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                    <p class="small text-muted">"The PDF report makes it very easy to show my local horticulture officer what symptoms appeared in my tomato plot." — <strong>Sample Farmer Persona, Coimbatore</strong></p>
+                    <span class="badge bg-light text-muted border">Sample Content</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="agri-card p-4 h-100">
+                    <div class="text-warning mb-2"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i></div>
+                    <p class="small text-muted">"Having weather humidity alerts and chilli leaf curl tips together saves time before field scouting." — <strong>Sample Farmer Persona, Madurai</strong></p>
+                    <span class="badge bg-light text-muted border">Sample Content</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 13: FAQ Section -->
+<section class="py-5 bg-white border-top">
+    <div class="container" style="max-width: 860px;">
+        <div class="text-center mb-4">
+            <span class="section-tag">FAQ</span>
+            <h2 class="section-heading">{{ 'Frequently Asked Questions' if lang == 'en' else 'அடிக்கடி கேட்கப்படும் கேள்விகள்' }}</h2>
+        </div>
+        <div class="accordion" id="faqAccordion">
+            <div class="accordion-item rounded-3 mb-2 border">
+                <h2 class="accordion-header">
+                    <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                        {{ 'How does AgriSmart AI detect crop diseases?' if lang == 'en' else 'அக்ரிஸ்மார்ட் AI பயிர் நோய்களை எவ்வாறு கண்டறிகிறது?' }}
+                    </button>
+                </h2>
+                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body small text-muted">
+                        {{ 'Uploaded or camera-captured leaf images first pass OpenCV quality checks (sharpness, lighting, foliage) and are then classified by a MobileNetV2 transfer-learning model trained on crop leaf datasets.' if lang == 'en' else 'பதிவேற்றிய இலைப் படங்கள் முதலில் OpenCV மூலம் தெளிவு மற்றும் வெளிச்சம் சோதிக்கப்பட்டு, பின்னர் MobileNetV2 AI மாதிரி மூலம் வகைப்படுத்தப்படுகின்றன.' }}
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item rounded-3 mb-2 border">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                        {{ 'What happens if I upload a blurry photo or an unsupported plant?' if lang == 'en' else 'மங்கலான படம் அல்லது ஆதரிக்கப்படாத பயிரை பதிவேற்றினால் என்ன ஆகும்?' }}
+                    </button>
+                </h2>
+                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body small text-muted">
+                        {{ 'Blurry, dark, or non-leaf images are caught before prediction with clear retake tips. If prediction confidence is below threshold, a Low Confidence / Unsupported Crop warning is shown instead of guessing.' if lang == 'en' else 'மங்கலான அல்லது இலை இல்லாத படங்கள் முன்பே நிராகரிக்கப்படும். நம்பகத்தன்மை குறைவாக இருந்தால் தெளிவான எச்சரிக்கை காட்டப்படும்.' }}
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item rounded-3 mb-2 border">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                        {{ 'Does AgriSmart AI prescribe chemical pesticide dosages?' if lang == 'en' else 'அக்ரிஸ்மார்ட் AI ரசாயன மருந்து அளவுகளைப் பரிந்துரைக்குமா?' }}
+                    </button>
+                </h2>
+                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body small text-muted">
+                        {{ 'No. To keep farmers safe, AgriSmart AI never generates unverified pesticide dosages. It provides verified prevention and crop management guidance and advises consulting local KVK or agriculture officers.' if lang == 'en' else 'இல்லை. விவசாயிகளின் பாதுகாப்பிற்காக சரிபார்க்கப்படாத மருந்து அளவுகளை நாங்கள் வழங்குவதில்லை; KVK மற்றும் வேளாண் அலுவலர்களை அணுக வழிகாட்டுகிறோம்.' }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+

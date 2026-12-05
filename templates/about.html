@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_about') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row align-items-center g-5 mb-5">
+        <div class="col-lg-6">
+            <span class="section-tag">{{ 'ABOUT AGRISMART AI' if lang == 'en' else 'அக்ரிஸ்மார்ட் AI பற்றி' }}</span>
+            <h1 class="section-heading mb-3">{{ 'Intelligent Agricultural Assistance for Every Farmer' if lang == 'en' else 'ஒவ்வொரு விவசாயிக்கும் அறிவார்ந்த வேளாண் உதவி' }}</h1>
+            <p class="text-muted">
+                {% if lang == 'ta' %}
+                    அக்ரிஸ்மார்ட் AI என்பது பல பயிர்களின் இலை நோய்களைக் கண்டறியும் மற்றும் தமிழ்/ஆங்கில விவசாய வழிகாட்டுதலை வழங்கும் ஒரு நவீன AI தளமாகும். OpenCV படத் தரச் சோதனை மற்றும் MobileNetV2 ஆழ்கற்றல் மாதிரி மூலம் நம்பகமான முடிவுகளை வழங்குகிறது.
+                {% else %}
+                    AgriSmart AI is a complete multi-crop disease detection and smart farmer assistance platform built using Python, Flask, TensorFlow/Keras (MobileNetV2), OpenCV, and bilingual Tamil & English guidance. Our mission is to make early crop health scouting fast, transparent, and accessible.
+                {% endif %}
+            </p>
+        </div>
+        <div class="col-lg-6">
+            <div class="agri-card p-3">
+                <img src="{{ url_for('static', filename='images/hero-farm.png') }}" alt="AgriSmart AI Farm" class="img-fluid rounded-4 w-100" style="max-height: 320px; object-fit: cover;">
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="agri-card p-4 h-100">
+                <div class="icon-circle mb-3"><i class="bi bi-cpu"></i></div>
+                <h5 class="fw-bold">{{ 'Transfer Learning AI' if lang == 'en' else 'MobileNetV2 AI' }}</h5>
+                <p class="small text-muted mb-0">{{ 'Trained on public crop leaf datasets with augmentation, precision/recall/F1 metrics, and confusion matrix evaluation.' if lang == 'en' else 'பொது பயிர் இலைத் தரவுகளில் பயிற்சி பெற்று துல்லியமான மதிப்பீடுகளுடன் செயல்படுகிறது.' }}</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="agri-card p-4 h-100">
+                <div class="icon-circle mb-3"><i class="bi bi-translate"></i></div>
+                <h5 class="fw-bold">{{ 'Tamil & Voice Accessibility' if lang == 'en' else 'தமிழ் & குரல் வசதி' }}</h5>
+                <p class="small text-muted mb-0">{{ 'Full Tamil/English UI switching, voice question input, and spoken disease summaries.' if lang == 'en' else 'தமிழ் மற்றும் ஆங்கில மொழி மாற்றம், குரல் கேள்வி மற்றும் அறிக்கை வாசிப்பு.' }}</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="agri-card p-4 h-100">
+                <div class="icon-circle mb-3"><i class="bi bi-shield-check"></i></div>
+                <h5 class="fw-bold">{{ 'Ethical Agricultural Guidance' if lang == 'en' else 'பாதுகாப்பான வேளாண் ஆலோசனை' }}</h5>
+                <p class="small text-muted mb-0">{{ 'Never generates fake confidence scores or unverified chemical pesticide dosages; promotes IPM and KVK consultation.' if lang == 'en' else 'போலி மதிப்பெண்கள் அல்லது தவறான மருந்து அளவுகளைத் தவிர்த்து பாதுகாப்பான வழிகாட்டுதலை வழங்குகிறது.' }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

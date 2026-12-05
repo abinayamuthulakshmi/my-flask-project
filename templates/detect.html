@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}{{ t('detect_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-4">
+        <span class="section-tag"><i class="bi bi-cpu me-1"></i> MobileNetV2 + OpenCV</span>
+        <h1 class="section-heading">{{ t('detect_title') }}</h1>
+        <p class="text-muted mx-auto" style="max-width: 720px;">{{ t('detect_subtitle') }}</p>
+    </div>
+
+    {% if not model_ready %}
+    <div class="alert alert-warning border-warning-subtle rounded-4 shadow-sm mb-4">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-triangle-fill fs-3 text-warning"></i>
+            <div>
+                <h6 class="fw-bold mb-1">
+                    {{ 'Trained AI Model Weights Not Loaded Yet' if lang == 'en' else 'பயிற்சி பெற்ற AI மாதிரி கோப்பு இன்னும் சேர்க்கப்படவில்லை' }}
+                </h6>
+                <p class="small mb-0">
+                    {% if lang == 'ta' %}
+                        போலி கணிப்புகளை அக்ரிஸ்மார்ட் AI ஒருபோதும் உருவாக்காது. உங்கள் பயிற்சி பெற்ற <code>agrismart_mobilenetv2.keras</code> மற்றும் <code>class_indices.json</code> கோப்புகளை <code>models/</code> கோப்புறையில் சேர்க்க <code>ai/train_colab.ipynb</code>-ஐ பயன்படுத்தவும். அதுவரை OpenCV படத் தரச் சோதனையை முயற்சிக்கலாம்.
+                    {% else %}
+                        AgriSmart AI never generates fake or hardcoded predictions. Train the real MobileNetV2 model using <code>ai/train_colab.ipynb</code> (Google Colab) or <code>ai/train_model.py</code> and place <code>agrismart_mobilenetv2.keras</code> &amp; <code>class_indices.json</code> inside <code>models/</code>.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Upload & Camera Panel -->
+        <div class="col-lg-5">
+            <div class="agri-card p-4 h-100">
+                <form id="detectForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="selectedCrop" class="form-label fw-bold">{{ t('crop_mode_label') }}</label>
+                        <select id="selectedCrop" name="selected_crop" class="form-select form-select-lg rounded-3">
+                            <option value="auto" selected>{{ t('crop_mode_auto') }}</option>
+                            {% for crop in crops %}
+                                <option value="{{ crop.slug }}">
+                                    {{ crop.name_ta if lang == 'ta' else crop.name_en }}
+                                    {% if not crop.is_supported_ai %} ({{ 'Guide Only' if lang == 'en' else 'வழிகாட்டி' }}){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Drag-and-Drop Zone -->
+                    <div id="dropZone" class="drop-zone mb-3" tabindex="0">
+                        <i class="bi bi-cloud-arrow-up-fill fs-1 text-success d-block mb-2"></i>
+                        <h6 class="fw-bold mb-1">{{ t('drop_zone_title') }}</h6>
+                        <p class="small text-muted mb-3">{{ t('drop_zone_sub') }}</p>
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            <button type="button" id="browseBtn" class="btn btn-agri btn-sm">
+                                <i class="bi bi-folder2-open me-1"></i>{{ t('btn_browse') }}
+                            </button>
+                            <button type="button" id="openCameraBtn" class="btn btn-agri-outline btn-sm">
+                                <i class="bi bi-camera-video me-1"></i>{{ t('btn_camera') }}
+                            </button>
+                        </div>
+                        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp" multiple class="d-none">
+                    </div>
+
+                    <!-- Live Camera Panel -->
+                    <div id="cameraPanel" class="d-none mb-3 p-3 bg-light rounded-4 border">
+                        <video id="cameraVideo" autoplay playsinline class="w-100 rounded-3 mb-2 bg-dark" style="max-height: 240px;"></video>
+                        <canvas id="cameraCanvas" class="d-none"></canvas>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="captureBtn" class="btn btn-agri btn-sm flex-grow-1">
+                                <i class="bi bi-camera-fill me-1"></i>{{ t('btn_capture') }}
+                            </button>
+                            <button type="button" id="closeCameraBtn" class="btn btn-outline-secondary btn-sm">
+                                {{ 'Close' if lang == 'en' else 'மூடு' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selected Images Preview Grid -->
+                    <div id="previewGrid" class="row g-2 mb-3"></div>
+
+                    <button type="submit" id="analyseBtn" class="btn btn-agri btn-lg w-100" disabled>
+                        <i class="bi bi-search-heart me-2"></i>{{ t('btn_analyse') }}
+                    </button>
+                </form>
+
+                <!-- Photography Tips -->
+                <div class="mt-4 p-3 rounded-3 bg-success-subtle border border-success-subtle small">
+                    <div class="fw-bold text-success mb-1"><i class="bi bi-lightbulb me-1"></i>{{ 'Tips for Accurate Scanning' if lang == 'en' else 'துல்லியமான ஆய்வுக்கு குறிப்புகள்' }}</div>
+                    <ul class="mb-0 ps-3">
+                        <li>{{ 'Place a single diseased leaf in bright natural light.' if lang == 'en' else 'நல்ல இயற்கை வெளிச்சத்தில் ஒற்றை இலையைப் படம் பிடிக்கவும்.' }}</li>
+                        <li>{{ 'Keep the camera steady to avoid blurry shots.' if lang == 'en' else 'படம் மங்காமல் இருக்க கேமராவை அசைக்காமல் பிடிக்கவும்.' }}</li>
+                        <li>{{ 'Fill most of the frame with the leaf surface.' if lang == 'en' else 'இலைப் பகுதி சட்டத்தில் தெளிவாகத் தெரியுமாறு எடுக்கவும்.' }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="col-lg-7">
+            <div id="loadingCard" class="agri-card p-5 text-center d-none">
+                <div class="spinner-border text-success mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+                <h5 class="fw-bold text-success">{{ t('analyzing_msg') }}</h5>
+                <p class="small text-muted mb-0">{{ 'Checking blur, lighting, foliage ratio & running classification...' if lang == 'en' else 'தெளிவு, வெளிச்சம் மற்றும் AI வகைப்பாடு நடைபெறுகிறது...' }}</p>
+            </div>
+
+            <div id="errorAlert" class="alert alert-danger rounded-4 d-none" role="alert"></div>
+
+            <div id="emptyState" class="agri-card p-5 text-center h-100 d-flex flex-column justify-content-center align-items-center">
+                <span class="icon-circle mb-3" style="width: 72px; height: 72px; font-size: 2rem;"><i class="bi bi-flower1"></i></span>
+                <h5 class="fw-bold">{{ 'Ready for Leaf Analysis' if lang == 'en' else 'இலை ஆய்வுக்குத் தயார்' }}</h5>
+                <p class="text-muted small mb-0" style="max-width: 440px;">
+                    {{ 'Upload or capture one or more crop leaf photos on the left, then click Analyse to view confidence scores, symptoms, prevention, voice narration, and PDF reports.' if lang == 'en' else 'இடதுபுறத்தில் இலைப் படங்களைப் பதிவேற்றி அல்லது கேமராவில் பிடித்து ஆய்வு செய்யவும். நம்பகத்தன்மை மதிப்பெண், அறிகுறிகள் மற்றும் PDF அறிக்கை இங்கே தோன்றும்.' }}
+                </p>
+            </div>
+
+            <div id="resultsContainer" class="d-grid gap-4"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const lang = "{{ lang }}";
+    const labels = {
+        confidence: "{{ t('confidence_label') }}",
+        lowConf: "{{ t('low_conf_warning') }}",
+        unsupported: "{{ t('unsupported_warning') }}",
+        pdf: "{{ t('btn_download_pdf') }}",
+        speak: "{{ t('btn_speak_report') }}",
+        stop: "{{ t('btn_stop_speech') }}",
+        symptoms: "{{ t('symptoms') }}",
+        causes: "{{ t('causes') }}",
+        severity: "{{ t('severity') }}",
+        prevention: "{{ t('prevention') }}",
+        treatment: "{{ t('treatment') }}",
+        expert: "{{ t('expert_guidance') }}",
+        weatherRisk: "{{ t('weather_risk') }}"
+    };
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const browseBtn = document.getElementById("browseBtn");
+    const previewGrid = document.getElementById("previewGrid");
+    const analyseBtn = document.getElementById("analyseBtn");
+    const detectForm = document.getElementById("detectForm");
+    const loadingCard = document.getElementById("loadingCard");
+    const emptyState = document.getElementById("emptyState");
+    const errorAlert = document.getElementById("errorAlert");
+    const resultsContainer = document.getElementById("resultsContainer");
+
+    const openCameraBtn = document.getElementById("openCameraBtn");
+    const closeCameraBtn = document.getElementById("closeCameraBtn");
+    const captureBtn = document.getElementById("captureBtn");
+    const cameraPanel = document.getElementById("cameraPanel");
+    const cameraVideo = document.getElementById("cameraVideo");
+    const cameraCanvas = document.getElementById("cameraCanvas");
+
+    let selectedFiles = [];
+    let cameraCaptures = [];
+    let mediaStream = null;
+
+    function updatePreviews() {
+        previewGrid.innerHTML = "";
+        const total = selectedFiles.length + cameraCaptures.length;
+        analyseBtn.disabled = total === 0;
+
+        selectedFiles.forEach((file, idx) => {
+            const url = URL.createObjectURL(file);
+            const col = document.createElement("div");
+            col.className = "col-6 position-relative";
+            col.innerHTML = `
+                <img src="${url}" class="preview-thumb" alt="Preview">
+                <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 rounded-circle" data-remove-file="${idx}" aria-label="Remove"><i class="bi bi-x"></i></button>
+                <div class="small text-truncate mt-1 text-muted">${file.name}</div>
+            `;
+            previewGrid.appendChild(col);
+        });
+
+        cameraCaptures.forEach((dataUrl, idx) => {
+            const col = document.createElement("div");
+            col.className = "col-6 position-relative";
+            col.innerHTML = `
+                <img src="${dataUrl}" class="preview-thumb" alt="Camera Capture">
+                <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 rounded-circle" data-remove-cam="${idx}" aria-label="Remove"><i class="bi bi-x"></i></button>
+                <div class="small text-truncate mt-1 text-muted">Camera #${idx + 1}</div>
+            `;
+            previewGrid.appendChild(col);
+        });
+    }
+
+    previewGrid.addEventListener("click", (e) => {
+        const fileBtn = e.target.closest("[data-remove-file]");
+        if (fileBtn) {
+            selectedFiles.splice(parseInt(fileBtn.dataset.removeFile, 10), 1);
+            updatePreviews();
+            return;
+        }
+        const camBtn = e.target.closest("[data-remove-cam]");
+        if (camBtn) {
+            cameraCaptures.splice(parseInt(camBtn.dataset.removeCam, 10), 1);
+            updatePreviews();
+        }
+    });
+
+    browseBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+        selectedFiles.push(...Array.from(fileInput.files));
+        fileInput.value = "";
+        updatePreviews();
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); });
+    });
+    dropZone.addEventListener("drop", (e) => {
+        const files = Array.from(e.dataTransfer.files || []).filter((f) => f.type.startsWith("image/"));
+        selectedFiles.push(...files);
+        updatePreviews();
+    });
+
+    openCameraBtn.addEventListener("click", async () => {
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            cameraVideo.srcObject = mediaStream;
+            cameraPanel.classList.remove("d-none");
+        } catch (err) {
+            alert(lang === "ta" ? "கேமராவை இயக்க முடியவில்லை. அனுமதியைச் சரிபார்க்கவும்." : "Unable to access camera. Check browser permissions.");
+        }
+    });
+
+    function stopCamera() {
+        if (mediaStream) {
+            mediaStream.getTracks().forEach((t) => t.stop());
+            mediaStream = null;
+        }
+        cameraPanel.classList.add("d-none");
+    }
+
+    closeCameraBtn.addEventListener("click", stopCamera);
+    captureBtn.addEventListener("click", () => {
+        cameraCanvas.width = cameraVideo.videoWidth || 640;
+        cameraCanvas.height = cameraVideo.videoHeight || 480;
+        cameraCanvas.getContext("2d").drawImage(cameraVideo, 0, 0);
+        cameraCaptures.push(cameraCanvas.toDataURL("image/jpeg", 0.92));
+        updatePreviews();
+    });
+
+    detectForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorAlert.classList.add("d-none");
+        resultsContainer.innerHTML = "";
+        emptyState.classList.add("d-none");
+        loadingCard.classList.remove("d-none");
+        analyseBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append("csrf_token", document.querySelector('meta[name="csrf-token"]').content);
+        formData.append("selected_crop", document.getElementById("selectedCrop").value);
+        selectedFiles.forEach((f) => formData.append("images", f));
+        cameraCaptures.forEach((c) => formData.append("camera_images", c));
+
+        try {
+            const resp = await fetch("{{ url_for('detect.analyze_images') }}", { method: "POST", body: formData });
+            const data = await resp.json();
+            loadingCard.classList.add("d-none");
+            analyseBtn.disabled = false;
+
+            if (!resp.ok || !data.ok) {
+                errorAlert.textContent = data.error || "Analysis failed.";
+                errorAlert.classList.remove("d-none");
+                return;
+            }
+
+            data.results.forEach((res) => {
+                const card = document.createElement("div");
+                card.className = "agri-card p-4 animate-fade-up";
+
+                if (res.status === "invalid_image") {
+                    const msg = lang === "ta" ? res.message_ta : res.message_en;
+                    card.innerHTML = `
+                        <div class="alert alert-danger mb-0 rounded-3">
+                            <h6 class="fw-bold"><i class="bi bi-x-octagon-fill me-2"></i>${res.filename} — ${lang === "ta" ? "படத் தரம் நிராகரிக்கப்பட்டது" : "Image Rejected"}</h6>
+                            <p class="small mb-0">${msg}</p>
+                        </div>`;
+                    resultsContainer.appendChild(card);
+                    return;
+                }
+
+                const cropTitle = lang === "ta" ? res.crop_name_ta : res.crop_name_en;
+                const diseaseTitle = lang === "ta" ? res.disease_name_ta : res.disease_name_en;
+                const d = res.details;
+                const desc = lang === "ta" ? d.description_ta : d.description_en;
+                const symp = lang === "ta" ? d.symptoms_ta : d.symptoms_en;
+                const caus = lang === "ta" ? d.causes_ta : d.causes_en;
+                const sevNote = res.severity_assessment || (lang === "ta" ? d.severity_note_ta : d.severity_note_en) || (lang === "ta" ? "வகைப்பாடு மாதிரி தீவிர சதவீதத்தைக் கணக்கிடாது." : "Not quantitatively assessed by classification model.");
+                const prev = lang === "ta" ? d.prevention_ta : d.prevention_en;
+                const treat = lang === "ta" ? d.treatment_ta : d.treatment_en;
+                const exp = lang === "ta" ? d.expert_guidance_ta : d.expert_guidance_en;
+                const wrisk = lang === "ta" ? d.weather_risk_ta : d.weather_risk_en;
+
+                const badgeClass = res.is_unsupported ? "bg-secondary" : (res.is_healthy ? "bg-success" : "bg-danger");
+                const statusBadgeText = res.is_unsupported
+                    ? (lang === "ta" ? "நிச்சயமற்றது" : "Uncertain")
+                    : (res.is_healthy ? (lang === "ta" ? "ஆரோக்கியமானது" : "Healthy") : (lang === "ta" ? "நோய் கண்டறியப்பட்டது" : "Disease Detected"));
+
+                const speechText = `${cropTitle}. ${diseaseTitle}. ${labels.confidence}: ${res.confidence_pct}%. ${desc} ${prev} ${treat}`;
+
+                card.innerHTML = `
+                    <div class="row g-3 align-items-center mb-3">
+                        <div class="col-md-4">
+                            <img src="${res.image_url}" class="img-fluid rounded-3 w-100 border" style="max-height: 170px; object-fit: cover;" alt="${res.filename}">
+                        </div>
+                        <div class="col-md-8">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                                <span class="badge ${badgeClass} rounded-pill px-3 py-2">${statusBadgeText}</span>
+                                <span class="small text-muted">${res.quality.resolution} • Sharpness ${res.quality.blur_score}</span>
+                            </div>
+                            <h4 class="fw-bold text-success mb-1">${cropTitle} — ${diseaseTitle}</h4>
+                            <div class="small fw-semibold mb-1">${labels.confidence}: <strong>${res.confidence_pct}%</strong></div>
+                            <div class="progress rounded-pill mb-2" style="height: 10px;">
+                                <div class="progress-bar ${res.is_low_confidence ? 'bg-warning' : 'bg-success'}" style="width: ${res.confidence_pct}%"></div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <a href="${res.pdf_url}" class="btn btn-agri btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>${labels.pdf}</a>
+                                <button type="button" class="btn btn-agri-outline btn-sm speak-btn"><i class="bi bi-volume-up me-1"></i>${labels.speak}</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm stop-speak-btn"><i class="bi bi-stop-circle me-1"></i>${labels.stop}</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${res.is_unsupported ? `<div class="alert alert-danger small rounded-3">${labels.unsupported}</div>` : (res.is_low_confidence ? `<div class="alert alert-warning small rounded-3">${labels.lowConf}</div>` : "")}
+                    ${res.crop_mismatch_warning ? `<div class="alert alert-info small rounded-3">${lang === "ta" ? "குறிப்பு: நீங்கள் தேர்ந்தெடுத்த பயிரை விட வேறு பயிர் இலை போலத் தெரிகிறது. தானியங்கி பயிர் அடையாளத்தை முயற்சிக்கவும்." : "Note: Image features resemble a different crop than manually selected. Try Automatic Crop Identification."}</div>` : ""}
+
+                    <p class="small text-muted mb-3">${desc}</p>
+                    <div class="row g-3 small">
+                        ${symp ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.symptoms}</strong>${symp}</div></div>` : ""}
+                        ${caus ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.causes}</strong>${caus}</div></div>` : ""}
+                        ${prev ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.prevention}</strong>${prev}</div></div>` : ""}
+                        ${treat ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.treatment}</strong>${treat}</div></div>` : ""}
+                        <div class="col-md-6"><div class="p-3 bg-success-subtle rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.severity}</strong>${sevNote}</div></div>
+                        <div class="col-md-6"><div class="p-3 bg-success-subtle rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.expert}</strong>${exp}</div></div>
+                        ${wrisk ? `<div class="col-12"><div class="p-3 bg-warning-subtle rounded-3"><strong class="text-dark d-block mb-1"><i class="bi bi-cloud-sun me-1"></i>${labels.weatherRisk}</strong>${wrisk}</div></div>` : ""}
+                    </div>
+                `;
+
+                card.querySelector(".speak-btn").addEventListener("click", () => agriSpeak(speechText, lang));
+                card.querySelector(".stop-speak-btn").addEventListener("click", () => agriStopSpeech());
+                resultsContainer.appendChild(card);
+            });
+        } catch (err) {
+            loadingCard.classList.add("d-none");
+            analyseBtn.disabled = false;
+            errorAlert.textContent = "Network or server error while analyzing image.";
+            errorAlert.classList.remove("d-none");
+        }
+    });
+})();
+</script>
+{% endblock %}
+
