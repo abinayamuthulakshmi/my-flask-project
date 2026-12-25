@@ -31,7 +31,7 @@ def register():
         district = (request.form.get("district") or "").strip()
         phone = (request.form.get("phone") or "").strip()
         preferred_lang = request.form.get("preferred_lang", "en")
-        if preferred_lang not in ("en", "ta"):
+        if preferred_lang not in Config.SUPPORTED_LANGUAGES:
             preferred_lang = "en"
 
         if len(full_name) < 2:
@@ -151,7 +151,7 @@ def profile():
 
         full_name = (request.form.get("full_name") or "").strip()
         preferred_lang = request.form.get("preferred_lang", "en")
-        if preferred_lang not in ("en", "ta"):
+        if preferred_lang not in Config.SUPPORTED_LANGUAGES:
             preferred_lang = "en"
         phone = (request.form.get("phone") or "").strip()
         district = (request.form.get("district") or "").strip()

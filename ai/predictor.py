@@ -5,64 +5,81 @@ import threading
 from pathlib import Path
 from typing import Any
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from config import Config
 
 _MODEL_LOCK = threading.Lock()
 _CACHED_MODEL = None
+_CACHED_BACKEND: str | None = None
 _CACHED_CLASSES: list[str] | None = None
 
 
 def is_model_ready() -> bool:
-    """Return True if both the trained Keras model and class_indices.json exist."""
-    return Path(Config.MODEL_PATH).is_file() and Path(Config.CLASS_INDICES_PATH).is_file()
+    """Return True if class_indices.json and either a .keras or offline .tflite model exist."""
+    has_classes = Path(Config.CLASS_INDICES_PATH).is_file()
+    has_keras = Path(Config.MODEL_PATH).is_file()
+    has_tflite = Path(Config.TFLITE_MODEL_PATH).is_file()
+    return has_classes and (has_keras or has_tflite)
 
 
-def _load_model_and_classes():
-    """Thread-safe lazy loader for the trained MobileNetV2 model and class names."""
-    global _CACHED_MODEL, _CACHED_CLASSES
+def _load_model_and_classes(prefer_tflite: bool = False):
+    """Thread-safe lazy loader for Keras (.keras) or offline TFLite (.tflite) model."""
+    global _CACHED_MODEL, _CACHED_BACKEND, _CACHED_CLASSES
     with _MODEL_LOCK:
-        if _CACHED_MODEL is not None and _CACHED_CLASSES is not None:
-            return _CACHED_MODEL, _CACHED_CLASSES
+        wanted = "tflite" if (prefer_tflite and Path(Config.TFLITE_MODEL_PATH).is_file()) else (
+            "keras" if Path(Config.MODEL_PATH).is_file() else "tflite"
+        )
+        if _CACHED_MODEL is not None and _CACHED_CLASSES is not None and _CACHED_BACKEND == wanted:
+            return _CACHED_MODEL, _CACHED_BACKEND, _CACHED_CLASSES
 
         if not is_model_ready():
-            return None, None
+            return None, None, None
 
         import tensorflow as tf
 
-        model = tf.keras.models.load_model(Config.MODEL_PATH, compile=False)
         raw_indices = json.loads(Path(Config.CLASS_INDICES_PATH).read_text(encoding="utf-8"))
-
-        # Support either {"0": "ClassA", ...} or {"ClassA": 0, ...}
         if raw_indices and all(str(k).isdigit() for k in raw_indices.keys()):
             ordered = [raw_indices[str(i)] for i in range(len(raw_indices))]
         else:
             ordered = [k for k, _ in sorted(raw_indices.items(), key=lambda kv: int(kv[1]))]
 
-        _CACHED_MODEL = model
+        if wanted == "tflite":
+            interpreter = tf.lite.Interpreter(model_path=Config.TFLITE_MODEL_PATH)
+            interpreter.allocate_tensors()
+            _CACHED_MODEL = interpreter
+            _CACHED_BACKEND = "tflite"
+        else:
+            _CACHED_MODEL = tf.keras.models.load_model(Config.MODEL_PATH, compile=False)
+            _CACHED_BACKEND = "keras"
+
         _CACHED_CLASSES = ordered
-        return _CACHED_MODEL, _CACHED_CLASSES
+        return _CACHED_MODEL, _CACHED_BACKEND, _CACHED_CLASSES
 
 
 def reload_model_cache() -> bool:
     """Clear cached model so an updated model file on disk is loaded on next scan."""
-    global _CACHED_MODEL, _CACHED_CLASSES
+    global _CACHED_MODEL, _CACHED_BACKEND, _CACHED_CLASSES
     with _MODEL_LOCK:
         _CACHED_MODEL = None
+        _CACHED_BACKEND = None
         _CACHED_CLASSES = None
     return is_model_ready()
 
 
 def _preprocess_image(image_path: str | Path) -> np.ndarray:
-    """Load an image as RGB, resize to 224x224, and apply MobileNetV2 preprocessing."""
-    import tensorflow as tf
+    """Load an upright RGB image resized to 224x224 in [0, 255] float32 expected by the model graph.
 
+    Note: `build_mobilenetv2_model` in `ai/train_model.py` applies `mobilenet_v2.preprocess_input`
+    inside the model layers themselves, matching `tf.keras.utils.image_dataset_from_directory`.
+    Passing raw [0, 255] floats here avoids double-scaling pixels to [-1, -1].
+    """
     with Image.open(image_path) as img:
-        rgb = img.convert("RGB").resize(Config.IMAGE_SIZE, Image.Resampling.BILINEAR)
+        rgb = ImageOps.exif_transpose(img).convert("RGB").resize(
+            Config.IMAGE_SIZE, Image.Resampling.BILINEAR
+        )
         arr = np.asarray(rgb, dtype=np.float32)
 
-    batch = np.expand_dims(arr, axis=0)
-    return tf.keras.applications.mobilenet_v2.preprocess_input(batch)
+    return np.expand_dims(arr, axis=0)
 
 
 def _split_class_key(class_key: str) -> tuple[str, str]:
@@ -74,9 +91,9 @@ def _split_class_key(class_key: str) -> tuple[str, str]:
     return crop_part.replace("_", " ").strip(), disease_part.replace("_", " ").strip()
 
 
-def predict_disease(image_path: str | Path, selected_crop: str = "auto") -> dict[str, Any]:
+def predict_disease(image_path: str | Path, selected_crop: str = "auto", prefer_offline: bool = False) -> dict[str, Any]:
     """
-    Run real MobileNetV2 inference on a validated leaf image.
+    Run real MobileNetV2 (.keras or offline .tflite) inference on a validated leaf image.
 
     Never fabricates random or hardcoded predictions when the model is absent.
     """
@@ -86,7 +103,7 @@ def predict_disease(image_path: str | Path, selected_crop: str = "auto") -> dict
             "error_en": (
                 "Trained MobileNetV2 model file was not found in 'models/'. "
                 "Please train the real model using 'ai/train_colab.ipynb' (Google Colab) or 'ai/train_model.py' "
-                "and place 'agrismart_mobilenetv2.keras' and 'class_indices.json' in the 'models/' directory."
+                "and place 'agrismart_mobilenetv2.keras' (or offline '.tflite') and 'class_indices.json' in 'models/'."
             ),
             "error_ta": (
                 "'models/' கோப்புறையில் பயிற்சி பெற்ற MobileNetV2 மாதிரி கோப்பு இல்லை. "
@@ -94,19 +111,25 @@ def predict_disease(image_path: str | Path, selected_crop: str = "auto") -> dict
             ),
         }
 
-    model, class_names = _load_model_and_classes()
+    model, backend, class_names = _load_model_and_classes(prefer_tflite=prefer_offline)
     if model is None or not class_names:
         return {
             "model_available": False,
-            "error_en": "Model could not be loaded. Verify the .keras model and class_indices.json files.",
+            "error_en": "Model could not be loaded. Verify the .keras/.tflite model and class_indices.json files.",
             "error_ta": "AI மாதிரியை ஏற்ற முடியவில்லை. மாதிரி கோப்புகளைச் சரிபார்க்கவும்.",
         }
 
     batch = _preprocess_image(image_path)
-    preds = model.predict(batch, verbose=0)
-    # Handle single-output softmax models
-    probs = np.asarray(preds[0] if isinstance(preds, (list, tuple)) else preds)[0]
-    probs = np.asarray(probs, dtype=np.float64)
+    if backend == "tflite":
+        input_details = model.get_input_details()
+        output_details = model.get_output_details()
+        model.set_tensor(input_details[0]["index"], batch.astype(np.float32))
+        model.invoke()
+        probs = np.asarray(model.get_tensor(output_details[0]["index"])[0], dtype=np.float64)
+    else:
+        preds = model.predict(batch, verbose=0)
+        probs = np.asarray(preds[0] if isinstance(preds, (list, tuple)) else preds)[0]
+        probs = np.asarray(probs, dtype=np.float64)
 
     if probs.shape[0] != len(class_names):
         return {
@@ -133,22 +156,31 @@ def predict_disease(image_path: str | Path, selected_crop: str = "auto") -> dict
     crop_mismatch_warning = False
 
     if selected_crop and selected_crop != "auto":
-        crop_prefix = selected_crop.strip().lower()
+        alias_map = {
+            "corn": "maize",
+            "paddy": "rice",
+            "brinjal": "eggplant",
+            "pepper": "chilli",
+        }
+        crop_prefix = alias_map.get(selected_crop.strip().lower(), selected_crop.strip().lower())
         matching_indices = [
             i for i, ck in enumerate(class_names)
             if ck.lower().startswith(f"{crop_prefix}___") or ck.lower().startswith(f"{crop_prefix}_")
         ]
         if not matching_indices:
+            g_conf = float(probs[global_best_idx])
+            g_crop, g_dis = _split_class_key(class_names[global_best_idx])
             return {
                 "model_available": True,
+                "backend": backend,
                 "predicted_class_key": class_names[global_best_idx],
-                "predicted_crop_name": _split_class_key(class_names[global_best_idx])[0],
-                "predicted_disease_name": _split_class_key(class_names[global_best_idx])[1],
-                "confidence_score": float(probs[global_best_idx]),
-                "is_healthy": "healthy" in class_names[global_best_idx].lower(),
+                "predicted_crop_name": g_crop,
+                "predicted_disease_name": g_dis,
+                "confidence_score": round(g_conf, 4),
+                "is_healthy": "healthy" in class_names[global_best_idx].lower() and g_conf >= Config.CONFIDENCE_THRESHOLD,
                 "is_low_confidence": True,
                 "is_unsupported": True,
-                "crop_mismatch_warning": False,
+                "crop_mismatch_warning": True,
                 "severity_assessment": None,
                 "top_predictions": top_predictions,
             }
@@ -168,6 +200,7 @@ def predict_disease(image_path: str | Path, selected_crop: str = "auto") -> dict
 
     return {
         "model_available": True,
+        "backend": backend,
         "predicted_class_key": chosen_key,
         "predicted_crop_name": crop_name,
         "predicted_disease_name": disease_name,

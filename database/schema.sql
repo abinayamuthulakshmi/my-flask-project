@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'farmer' CHECK (role IN ('farmer', 'admin')),
-    preferred_lang TEXT NOT NULL DEFAULT 'en' CHECK (preferred_lang IN ('en', 'ta')),
+    preferred_lang TEXT NOT NULL DEFAULT 'en' CHECK (preferred_lang IN ('en', 'ta', 'hi')),
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -126,6 +126,45 @@ CREATE TABLE IF NOT EXISTS feedback (
     admin_reply TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS govt_schemes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    title_en TEXT NOT NULL,
+    title_ta TEXT NOT NULL,
+    category TEXT NOT NULL,
+    state_scope TEXT NOT NULL DEFAULT 'All India',
+    eligibility_en TEXT NOT NULL,
+    eligibility_ta TEXT NOT NULL,
+    benefit_en TEXT NOT NULL,
+    benefit_ta TEXT NOT NULL,
+    how_to_apply_en TEXT NOT NULL,
+    how_to_apply_ta TEXT NOT NULL,
+    official_url TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS farming_activities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    crop_name TEXT NOT NULL,
+    activity_type TEXT NOT NULL,
+    activity_date TEXT NOT NULL,
+    notes TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'completed')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS agri_predictions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER DEFAULT NULL,
+    module_type TEXT NOT NULL,
+    summary_title TEXT NOT NULL,
+    input_json TEXT NOT NULL,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}AI Models Registry — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-cpu me-1"></i>Transparent Multi-Model Architecture</span>
+        <h1 class="section-heading mb-1">{{ 'AgriSmart AI — Model Registry & Evaluation Metrics' if lang == 'en' else 'அக்ரிஸ்மார்ட் AI — தனித்தனி AI மாதிரிகள் & மதிப்பீடுகள்' }}</h1>
+        <p class="text-muted small">{{ 'Every AI feature runs its own dedicated ML, Deep Learning, Computer Vision, or NLP model with genuine evaluated metrics.' if lang == 'en' else 'ஒவ்வொரு AI அம்சமும் தனித்தனி ML, Deep Learning, OpenCV அல்லது NLP மாதிரிகள் மூலம் செயல்படுகிறது.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        {% for m in models_catalog %}
+        <div class="col-md-6">
+            <div class="agri-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge {{ 'bg-success' if m.status in ('Active', 'Ready') else 'bg-warning text-dark' }}">{{ m.status }}</span>
+                        <code class="small text-muted">{{ m.file }}</code>
+                    </div>
+                    <h5 class="fw-bold text-success mb-1">{{ m.name }}</h5>
+                    <div class="small fw-semibold mb-2">{{ m.algorithm }}</div>
+                    <p class="small text-muted mb-3">{{ m.metric }}</p>
+                </div>
+                <div>
+                    <a href="{{ m.link }}" class="btn btn-agri-outline btn-sm">{{ 'Open Feature' if lang == 'en' else 'திறக்க' }} →</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

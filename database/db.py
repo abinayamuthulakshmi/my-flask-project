@@ -132,6 +132,32 @@ def init_db() -> None:
             schema_path = Config.BASE_DIR / "database" / "schema.sql"
             schema_sql = schema_path.read_text(encoding="utf-8")
             conn.executescript(schema_sql)
+            # Upgrade legacy ('en', 'ta') CHECK constraint on users.preferred_lang if present
+            row = conn.execute(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+            ).fetchone()
+            if row and "'hi'" not in (row[0] or ""):
+                conn.execute("PRAGMA foreign_keys = OFF;")
+                conn.executescript(
+                    """
+                    CREATE TABLE IF NOT EXISTS users_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        full_name TEXT NOT NULL,
+                        email TEXT NOT NULL UNIQUE,
+                        password_hash TEXT NOT NULL,
+                        role TEXT NOT NULL DEFAULT 'farmer' CHECK (role IN ('farmer', 'admin')),
+                        preferred_lang TEXT NOT NULL DEFAULT 'en' CHECK (preferred_lang IN ('en', 'ta', 'hi')),
+                        is_active INTEGER NOT NULL DEFAULT 1,
+                        created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+                        updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+                    );
+                    INSERT INTO users_new (id, full_name, email, password_hash, role, preferred_lang, is_active, created_at, updated_at)
+                    SELECT id, full_name, email, password_hash, role, preferred_lang, is_active, created_at, updated_at FROM users;
+                    DROP TABLE users;
+                    ALTER TABLE users_new RENAME TO users;
+                    """
+                )
+                conn.execute("PRAGMA foreign_keys = ON;")
             conn.commit()
         else:
             schema_path = Config.BASE_DIR / "database" / "schema_mysql.sql"

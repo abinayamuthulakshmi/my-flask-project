@@ -8,7 +8,9 @@ from flask import Blueprint, Response, abort, flash, jsonify, render_template, r
 from PIL import Image, ImageOps
 from werkzeug.utils import secure_filename
 from ai.image_validator import validate_leaf_image
+from ai.nutrient_pest_analyzer import screen_nutrient_and_pest_cues
 from ai.predictor import is_model_ready, predict_disease
+from ai.severity_analyzer import analyze_leaf_severity
 from config import Config
 from database.db import execute_query, query_all, query_one
 from routes.auth_utils import allowed_image_file, get_current_user, login_required, verify_csrf_token
@@ -19,20 +21,23 @@ detect_bp = Blueprint("detect", __name__)
 
 
 def _save_base64_image(data_url: str, upload_dir: Path) -> Path | None:
-    """Decode a base64 camera capture image and save safely to disk."""
+    """Decode a base64 camera capture image, normalize via Pillow to RGB JPEG, and save safely."""
     if not data_url or "," not in data_url:
         return None
     header, b64_data = data_url.split(",", 1)
     if "image/" not in header:
         return None
-    ext = "png" if "png" in header else "jpg"
-    raw = base64.b64decode(b64_data)
-    if len(raw) > Config.MAX_CONTENT_LENGTH:
+    try:
+        raw = base64.b64decode(b64_data)
+        if not raw or len(raw) > Config.MAX_CONTENT_LENGTH:
+            return None
+        with Image.open(io.BytesIO(raw)) as img:
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            target = upload_dir / f"cam_{uuid.uuid4().hex}.jpg"
+            img.save(str(target), format="JPEG", quality=92)
+            return target
+    except Exception:
         return None
-    filename = f"cam_{uuid.uuid4().hex}.{ext}"
-    target = upload_dir / filename
-    target.write_bytes(raw)
-    return target
 
 
 def _lookup_disease_and_crop(class_key: str, predicted_crop_name: str):
@@ -133,22 +138,46 @@ def analyze_images():
                 "reason_code": validation.get("reason_code"),
                 "message_en": validation.get("message_en"),
                 "message_ta": validation.get("message_ta"),
+                "message_hi": validation.get("message_hi") or validation.get("message_en"),
             })
             continue
 
-        prediction = predict_disease(img_path, selected_crop=selected_crop)
+        prefer_offline = request.form.get("offline_mode") == "1"
+        severity = analyze_leaf_severity(img_path, save_overlay=True)
+        crop_hint = selected_crop if selected_crop != "auto" else "auto"
+        nutrient_pest = screen_nutrient_and_pest_cues(img_path, crop_slug=crop_hint)
+
+        prediction = predict_disease(img_path, selected_crop=selected_crop, prefer_offline=prefer_offline)
         if not prediction.get("model_available"):
-            img_path.unlink(missing_ok=True)
-            return jsonify({
-                "ok": False,
-                "model_missing": True,
-                "error": prediction.get("error_ta" if lang == "ta" else "error_en"),
-            }), 503
+            results.append({
+                "filename": orig_name,
+                "status": "offline_screen",
+                "image_url": rel_web_path,
+                "overlay_url": severity.get("overlay_url"),
+                "severity": severity,
+                "nutrient_pest": nutrient_pest,
+                "quality": {
+                    "blur_score": validation.get("blur_score"),
+                    "resolution": f"{validation.get('width')}x{validation.get('height')}",
+                },
+                "message_en": (
+                    "OpenCV Offline Leaf Severity & Nutrient Screening completed. "
+                    "Species-level disease classification requires placing trained 'agrismart_mobilenetv2.keras' (or '.tflite') and 'class_indices.json' in 'models/'."
+                ),
+                "message_ta": (
+                    "OpenCV ஆஃப்லைன் இலை தீவிரம் & சத்து குறைபாடு பரிசோதனை முடிந்தது. "
+                    "முழுமையான நோய் பெயர் கணிப்பிற்கு 'models/' கோப்புறையில் பயிற்சி பெற்ற மாதிரி கோப்புகளைச் சேர்க்கவும்."
+                ),
+            })
+            continue
 
         crop_row, disease_row = _lookup_disease_and_crop(
             prediction["predicted_class_key"],
             prediction["predicted_crop_name"],
         )
+        resolved_crop_slug = crop_row["slug"] if crop_row else crop_hint
+        nutrient_pest = screen_nutrient_and_pest_cues(img_path, crop_slug=resolved_crop_slug)
+        sev_label = severity.get("severity_label_en") if severity.get("available") else prediction.get("severity_assessment")
 
         scan_id = execute_query(
             """INSERT INTO detection_history (
@@ -169,7 +198,7 @@ def analyze_images():
                 1 if prediction["is_healthy"] else 0,
                 1 if prediction["is_low_confidence"] else 0,
                 1 if prediction["is_unsupported"] else 0,
-                prediction.get("severity_assessment"),
+                sev_label,
                 rel_web_path,
                 batch_id,
             ),
@@ -182,6 +211,9 @@ def analyze_images():
             "filename": orig_name,
             "status": "ok",
             "image_url": rel_web_path,
+            "overlay_url": severity.get("overlay_url"),
+            "severity": severity,
+            "nutrient_pest": nutrient_pest,
             "pdf_url": url_for("detect.download_report_pdf", scan_id=scan_id),
             "crop_name_en": crop_row["name_en"] if crop_row else prediction["predicted_crop_name"],
             "crop_name_ta": crop_row["name_ta"] if crop_row else prediction["predicted_crop_name"],
@@ -194,7 +226,7 @@ def analyze_images():
             "is_low_confidence": prediction["is_low_confidence"],
             "is_unsupported": prediction["is_unsupported"],
             "crop_mismatch_warning": prediction.get("crop_mismatch_warning", False),
-            "severity_assessment": prediction.get("severity_assessment"),
+            "severity_assessment": sev_label,
             "top_predictions": prediction.get("top_predictions", []),
             "quality": {
                 "blur_score": validation.get("blur_score"),

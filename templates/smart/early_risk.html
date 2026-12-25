@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ t('early_risk_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-shield-exclamation me-1"></i>5-Day Weather-Driven Outbreak Risk</span>
+        <h1 class="section-heading mb-1">{{ t('early_risk_title') }}</h1>
+        <p class="text-muted small">{{ 'Predict upcoming fungal, blight, or vector-pest disease risk over the next 5 days using Open-Meteo forecasts.' if lang == 'en' else 'அடுத்த 5 நாட்களுக்கான வானிலை அடிப்படையில் பயிர் நோய் பரவல் ஆபத்தை முன்கூட்டியே கணிக்கவும்.' }}</p>
+    </div>
+
+    <form method="post" class="agri-card p-3 mb-4 row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+            <select name="crop_slug" class="form-select">
+                {% for slug, agro in crops.items() %}
+                    <option value="{{ slug }}" {% if form_vals.crop_slug == slug %}selected{% endif %}>{{ agro.ta if lang == 'ta' else slug.title() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">{{ 'District / Location' if lang == 'en' else 'மாவட்டம்' }}</label>
+            <input type="text" name="location" list="riskDistricts" class="form-control" value="{{ form_vals.location }}">
+            <datalist id="riskDistricts">{% for d in districts %}<option value="{{ d }}">{% endfor %}</datalist>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">{{ 'Growth Stage' if lang == 'en' else 'வளர்ச்சிப் பருவம்' }}</label>
+            <select name="growth_stage" class="form-select">
+                {% for gs in ['Initial', 'Vegetative', 'Flowering', 'Maturity'] %}
+                    <option value="{{ gs }}" {% if form_vals.growth_stage == gs %}selected{% endif %}>{{ gs }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3"><button type="submit" class="btn btn-agri w-100">{{ 'Predict 5-Day Risk' if lang == 'en' else 'ஆபத்தைக் கணிக்க' }}</button></div>
+    </form>
+
+    <div class="agri-card p-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold text-success mb-0">{{ result.target_disease_ta if lang == 'ta' else result.target_disease_en }}</h5>
+                <div class="small text-muted">{{ result.location }} • Peak 5-Day Risk Score: <strong>{{ result.peak_risk_pct }}%</strong></div>
+            </div>
+            <span class="badge {{ 'bg-danger' if result.overall_level == 'High' else ('bg-warning text-dark' if result.overall_level == 'Moderate' else 'bg-success') }} px-3 py-2 rounded-pill">
+                {{ result.overall_level }} Risk
+            </span>
+        </div>
+
+        {% if result.daily_outlook %}
+        <div class="row g-3">
+            {% for d in result.daily_outlook %}
+            <div class="col-6 col-md">
+                <div class="p-3 rounded-3 border text-center bg-light h-100">
+                    <div class="small fw-bold mb-1">{{ d.date }}</div>
+                    <div class="small text-muted">{{ d.temp_range }} • {{ d.rain_mm }} mm</div>
+                    <div class="h4 fw-bold my-2 {{ 'text-danger' if d.level == 'High' else ('text-warning' if d.level == 'Moderate' else 'text-success') }}">{{ d.risk_score }}%</div>
+                    <span class="badge {{ 'bg-danger' if d.level == 'High' else ('bg-warning text-dark' if d.level == 'Moderate' else 'bg-success') }}">{{ d.level }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">Live forecast unavailable right now — check internet connectivity.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

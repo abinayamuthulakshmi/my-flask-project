@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t('yield_pred_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-graph-up-arrow me-1"></i>RandomForestRegressor ML</span>
+        <h1 class="section-heading mb-1">{{ t('yield_pred_title') }}</h1>
+        <p class="text-muted small">{{ 'Predict expected crop yield per hectare, total tonnage, and quintals per acre using land area, weather, and fertilizer input.' if lang == 'en' else 'நில அளவு, மழை, வெப்பநிலை மற்றும் உர அளவு அடிப்படையில் எதிர்பார்க்கப்படும் பயிர் விளைச்சலைக் கணிக்கவும்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+                            <select name="crop_name" class="form-select">
+                                {% for c_en, cfg in crops.items() %}
+                                    <option value="{{ c_en }}" {% if form_vals.crop_name == c_en %}selected{% endif %}>{{ cfg.ta if lang == 'ta' else c_en }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Area (Hectares)' if lang == 'en' else 'பரப்பளவு (ஹெக்டேர்)' }}</label>
+                            <input type="number" step="0.1" name="area_ha" class="form-control" value="{{ form_vals.area_ha }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Seasonal Rainfall (mm)' if lang == 'en' else 'மழை அளவு (மி.மீ)' }}</label>
+                            <input type="number" step="1" name="rainfall_mm" class="form-control" value="{{ form_vals.rainfall_mm }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Avg Temp (°C)' if lang == 'en' else 'சராசரி வெப்பம் (°C)' }}</label>
+                            <input type="number" step="0.5" name="temp_c" class="form-control" value="{{ form_vals.temp_c }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Fertilizer (kg/ha)' if lang == 'en' else 'உர அளவு (கிலோ/ஹெ)' }}</label>
+                            <input type="number" step="5" name="fert_kg_ha" class="form-control" value="{{ form_vals.fert_kg_ha }}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Soil Health Quality Index (0.5 Poor – 1.0 Optimal)' if lang == 'en' else 'மண் தர குறியீடு (0.5–1.0)' }}</label>
+                            <input type="number" step="0.05" min="0.4" max="1.1" name="soil_quality_score" class="form-control" value="{{ form_vals.soil_quality_score }}" required>
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-agri w-100">{{ 'Predict Crop Yield' if lang == 'en' else 'விளைச்சலைக் கணிக்க' }}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="fw-bold text-success mb-0">{{ result.crop_ta if lang == 'ta' else result.crop_en }} — {{ 'Yield Forecast' if lang == 'en' else 'விளைச்சல் கணிப்பு' }}</h4>
+                    <span class="badge bg-success-subtle text-success">Model R²: {{ result.model_r2 }}</span>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Yield / Hectare</div>
+                            <div class="h3 fw-bold text-success mb-0">{{ result.yield_tonnes_per_ha }} t</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Total Production</div>
+                            <div class="h3 fw-bold text-success mb-0">{{ result.total_tonnes }} t</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 bg-light border text-center">
+                            <div class="small text-muted">Quintals / Acre</div>
+                            <div class="h3 fw-bold text-success mb-0">{{ result.quintals_per_acre }} q</div>
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-muted mb-0">
+                    {{ 'Reference baseline yield for' if lang == 'en' else 'நிலையான அடிப்படை மகசூல்:' }} {{ result.crop_en }}: <strong>{{ result.baseline_tonnes_per_ha }} t/ha</strong>.
+                    {{ 'Actual harvest depends on pest/disease control, irrigation regularity, and seed variety.' if lang == 'en' else 'உண்மையான மகசூல் நோய் கட்டுப்பாடு மற்றும் நீர் மேலாண்மையைப் பொறுத்தது.' }}
+                </p>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-graph-up-arrow fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Enter crop, area, rainfall, temperature, and fertilizer inputs to estimate harvest yield.' if lang == 'en' else 'பயிர் விளைச்சலைக் கணிக்க இடதுபுற விவரங்களை உள்ளிடவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

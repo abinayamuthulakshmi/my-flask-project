@@ -77,19 +77,53 @@
     {% endif %}
 
     {% if diseases %}
-    <div class="agri-card p-4">
-        <h4 class="section-heading mb-3"><i class="bi bi-bug text-success me-2"></i>{{ 'Cataloged Leaf Health & Disease Profiles' if lang == 'en' else 'பட்டியல் இலை ஆரோக்கியம் & நோய்கள்' }}</h4>
-        <div class="row g-3">
+    <div class="agri-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <h4 class="section-heading mb-0"><i class="bi bi-bug text-success me-2"></i>{{ 'Multi-Disease Guide & Health Profiles' if lang == 'en' else 'பல பயிர் நோய்கள் & ஆரோக்கிய வழிகாட்டி' }} ({{ diseases|length }})</h4>
+            <input type="text" id="diseaseFilterInput" class="form-control form-control-sm" style="max-width: 260px;" placeholder="{{ 'Search disease or symptom...' if lang == 'en' else 'நோய் அல்லது அறிகுறி தேடு...' }}">
+        </div>
+        <div class="row g-3" id="diseaseGrid">
             {% for dis in diseases %}
+            <div class="col-md-6 disease-card-item">
+                <div class="p-3 rounded-3 border h-100 d-flex flex-column justify-content-between bg-light">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <span class="badge {{ 'bg-success' if dis.is_healthy else 'bg-danger' }}">
+                                {{ 'Healthy' if dis.is_healthy else 'Disease' }}
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-success py-0 px-2"
+                                    onclick="agriSpeak(`{{ ((dis.name_ta ~ '. ' ~ dis.symptoms_ta ~ '. ' ~ dis.treatment_ta) if lang == 'ta' else (dis.name_en ~ '. ' ~ dis.symptoms_en ~ '. ' ~ dis.treatment_en))|replace('`','') }}`, '{{ lang }}')">
+                                <i class="bi bi-volume-up"></i>
+                            </button>
+                        </div>
+                        <h6 class="fw-bold text-success">{{ dis.name_ta if lang == 'ta' else dis.name_en }}</h6>
+                        <p class="small text-muted mb-2">{{ dis.description_ta if lang == 'ta' else dis.description_en }}</p>
+                        <p class="small mb-1"><strong>{{ t('symptoms') }}:</strong> {{ dis.symptoms_ta if lang == 'ta' else dis.symptoms_en }}</p>
+                        <p class="small mb-1"><strong>{{ t('causes') }}:</strong> {{ dis.causes_ta if lang == 'ta' else dis.causes_en }}</p>
+                        <p class="small mb-1"><strong>{{ t('prevention') }}:</strong> {{ dis.prevention_ta if lang == 'ta' else dis.prevention_en }}</p>
+                        <p class="small mb-1"><strong>{{ t('treatment') }}:</strong> {{ dis.treatment_ta if lang == 'ta' else dis.treatment_en }}</p>
+                        {% if dis.weather_risk_en %}
+                        <p class="small mb-1 text-warning-emphasis"><strong>{{ t('weather_risk') }}:</strong> {{ dis.weather_risk_ta if lang == 'ta' else dis.weather_risk_en }}</p>
+                        {% endif %}
+                        <p class="small mb-0 text-muted"><strong>{{ t('expert_guidance') }}:</strong> {{ dis.expert_guidance_ta if lang == 'ta' else dis.expert_guidance_en }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if pests %}
+    <div class="agri-card p-4">
+        <h4 class="section-heading mb-3"><i class="bi bi-shield-bug text-success me-2"></i>{{ 'Common Crop Pests & IPM Advisory' if lang == 'en' else 'முக்கிய பயிர் பூச்சிகள் & IPM மேலாண்மை' }}</h4>
+        <div class="row g-3 small">
+            {% for p in pests %}
             <div class="col-md-6">
-                <div class="p-3 rounded-3 border h-100">
-                    <span class="badge {{ 'bg-success' if dis.is_healthy else 'bg-danger' }} mb-2">
-                        {{ 'Healthy' if dis.is_healthy else 'Disease' }}
-                    </span>
-                    <h6 class="fw-bold">{{ dis.name_ta if lang == 'ta' else dis.name_en }}</h6>
-                    <p class="small text-muted mb-2">{{ dis.description_ta if lang == 'ta' else dis.description_en }}</p>
-                    <p class="small mb-1"><strong>{{ t('symptoms') }}:</strong> {{ dis.symptoms_ta if lang == 'ta' else dis.symptoms_en }}</p>
-                    <p class="small mb-0"><strong>{{ t('prevention') }}:</strong> {{ dis.prevention_ta if lang == 'ta' else dis.prevention_en }}</p>
+                <div class="p-3 rounded-3 border bg-light h-100">
+                    <h6 class="fw-bold text-success">{{ p.name_ta if lang == 'ta' else p.name_en }}</h6>
+                    <p class="mb-1"><strong>{{ 'Damage Signs:' if lang == 'en' else 'அறிகுறிகள்:' }}</strong> {{ p.signs_ta if lang == 'ta' else p.signs_en }}</p>
+                    <p class="mb-0"><strong>{{ 'IPM Management:' if lang == 'en' else 'கட்டுப்பாடு:' }}</strong> {{ p.management_ta if lang == 'ta' else p.management_en }}</p>
                 </div>
             </div>
             {% endfor %}
@@ -97,5 +131,19 @@
     </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const dInput = document.getElementById("diseaseFilterInput");
+if (dInput) {
+    dInput.addEventListener("input", () => {
+        const q = dInput.value.toLowerCase();
+        document.querySelectorAll(".disease-card-item").forEach((el) => {
+            el.style.display = el.textContent.toLowerCase().includes(q) ? "" : "none";
+        });
+    });
+}
+</script>
 {% endblock %}
 

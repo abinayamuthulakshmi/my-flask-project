@@ -9,6 +9,7 @@ from routes.auth_utils import generate_csrf_token, get_current_user
 from routes.detect_routes import detect_bp
 from routes.farmer_routes import farmer_bp
 from routes.main_routes import main_bp
+from routes.smart_routes import smart_bp
 from services.i18n import get_lang, t
 
 
@@ -27,6 +28,7 @@ def create_app() -> Flask:
     app.register_blueprint(detect_bp)
     app.register_blueprint(farmer_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(smart_bp)
 
     @app.context_processor
     def inject_globals():
@@ -46,6 +48,14 @@ def create_app() -> Flask:
             "csrf_token": generate_csrf_token,
             "unread_notif_count": unread_count,
         }
+
+    @app.after_request
+    def disable_html_cache(response):
+        """Ensure dynamic HTML & JSON responses reflect live model/DB state immediately."""
+        if response.mimetype in ("text/html", "application/json"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+        return response
 
     @app.errorhandler(403)
     def forbidden(_err):

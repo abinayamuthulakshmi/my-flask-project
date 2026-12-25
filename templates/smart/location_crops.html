@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ t('location_crops_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-geo-alt me-1"></i>RandomForest + Live Open-Meteo Climate</span>
+        <h1 class="section-heading mb-1">{{ t('location_crops_title') }}</h1>
+        <p class="text-muted small">{{ 'Combines your district live temperature & humidity with soil NPK, pH, and water availability to rank the best crops.' if lang == 'en' else 'உங்கள் மாவட்டத்தின் நேரடி வானிலை மற்றும் மண் சத்துக்கள், நீர் வசதி அடிப்படையில் சிறந்த பயிர்களைப் பரிந்துரைக்கிறது.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Location / District' if lang == 'en' else 'இடம் / மாவட்டம்' }}</label>
+                            <input type="text" name="location" list="locDistricts" class="form-control" value="{{ form_vals.location }}" required>
+                            <datalist id="locDistricts">{% for d in districts %}<option value="{{ d }}">{% endfor %}</datalist>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Soil Type' if lang == 'en' else 'மண் வகை' }}</label>
+                            <select name="soil_type" class="form-select">
+                                {% for st in soil_types %}<option value="{{ st }}" {% if form_vals.soil_type == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Water Availability' if lang == 'en' else 'நீர் வசதி' }}</label>
+                            <select name="water_level" class="form-select">
+                                {% for wl in ['High (Canal/Abundant)', 'Moderate (Borewell/Drip)', 'Low (Rainfed/Dryland)'] %}
+                                    <option value="{{ wl }}" {% if form_vals.water_level == wl %}selected{% endif %}>{{ wl }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">N</label>
+                            <input type="number" name="n" class="form-control" value="{{ form_vals.n }}" required>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">P</label>
+                            <input type="number" name="p" class="form-control" value="{{ form_vals.p }}" required>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">K</label>
+                            <input type="number" name="k" class="form-control" value="{{ form_vals.k }}" required>
+                        </div>
+                        <div class="col-3">
+                            <label class="form-label fw-semibold">pH</label>
+                            <input type="number" step="0.1" name="ph" class="form-control" value="{{ form_vals.ph }}" required>
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-agri w-100">{{ 'Recommend Best Crops' if lang == 'en' else 'சிறந்த பயிர்களைப் பரிந்துரைக்க' }}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div>
+                        <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-success me-1"></i>{{ result.location.name }}</h5>
+                        <div class="small text-muted">
+                            Temp: {{ result.climate_used.temp_c }}°C • Humidity: {{ result.climate_used.humidity_pct }}% • Seasonal Moisture Index: {{ result.climate_used.effective_rain_mm }} mm
+                            {% if result.live_weather %}<span class="badge bg-success-subtle text-success ms-1">Live Weather</span>{% endif %}
+                        </div>
+                    </div>
+                    <span class="small text-muted">Model Test Acc: {{ result.model_accuracy_pct }}%</span>
+                </div>
+
+                <div class="d-grid gap-3">
+                    {% for rec in result.recommendations %}
+                    <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <span class="badge bg-success me-2">#{{ loop.index }}</span>
+                            <strong class="fs-5 text-success">{{ rec.crop_ta if lang == 'ta' else rec.crop_en }}</strong>
+                            <div class="small text-muted mt-1">Ideal Temp: {{ rec.ideal_temp }} • Ideal pH: {{ rec.ideal_ph }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-success">{{ rec.probability_pct }}% Match</div>
+                            <a href="{{ url_for('main.crop_detail', slug=rec.slug) }}" class="btn btn-agri-outline btn-sm mt-1">{{ 'Open Guide' if lang == 'en' else 'வழிகாட்டி' }}</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-geo-alt fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Enter your district and soil parameters to get top-3 AI crop recommendations.' if lang == 'en' else 'மாவட்டம் மற்றும் மண் அளவுகளை உள்ளிட்டு சிறந்த 3 பயிர்களைப் பெறுங்கள்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

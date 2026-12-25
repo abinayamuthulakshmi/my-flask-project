@@ -62,7 +62,7 @@
                                 <i class="bi bi-camera-video me-1"></i>{{ t('btn_camera') }}
                             </button>
                         </div>
-                        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp" multiple class="d-none">
+                        <input id="fileInput" type="file" accept="image/*" multiple class="d-none">
                     </div>
 
                     <!-- Live Camera Panel -->
@@ -81,6 +81,13 @@
 
                     <!-- Selected Images Preview Grid -->
                     <div id="previewGrid" class="row g-2 mb-3"></div>
+
+                    <div class="form-check form-switch mb-3 small">
+                        <input class="form-check-input" type="checkbox" id="offlineModeChk">
+                        <label class="form-check-label fw-semibold" for="offlineModeChk">
+                            {{ 'Use Offline Edge Model (TFLite + OpenCV Severity Mode)' if lang == 'en' else 'ஆஃப்லைன் AI முறை (TFLite + OpenCV தீவிர ஆய்வு)' }}
+                        </label>
+                    </div>
 
                     <button type="submit" id="analyseBtn" class="btn btn-agri btn-lg w-100" disabled>
                         <i class="bi bi-search-heart me-2"></i>{{ t('btn_analyse') }}
@@ -142,6 +149,7 @@
         expert: "{{ t('expert_guidance') }}",
         weatherRisk: "{{ t('weather_risk') }}"
     };
+    const txtByLang = (enText, taText, hiText) => (lang === "ta" ? taText : (lang === "hi" ? (hiText || enText) : enText));
 
     const dropZone = document.getElementById("dropZone");
     const fileInput = document.getElementById("fileInput");
@@ -222,7 +230,7 @@
         dropZone.addEventListener(evt, (e) => { e.preventDefault(); dropZone.classList.remove("dragover"); });
     });
     dropZone.addEventListener("drop", (e) => {
-        const files = Array.from(e.dataTransfer.files || []).filter((f) => f.type.startsWith("image/"));
+        const files = Array.from(e.dataTransfer.files || []).filter((f) => !f.type || f.type.startsWith("image/"));
         selectedFiles.push(...files);
         updatePreviews();
     });
@@ -265,6 +273,7 @@
         const formData = new FormData();
         formData.append("csrf_token", document.querySelector('meta[name="csrf-token"]').content);
         formData.append("selected_crop", document.getElementById("selectedCrop").value);
+        formData.append("offline_mode", document.getElementById("offlineModeChk").checked ? "1" : "0");
         selectedFiles.forEach((f) => formData.append("images", f));
         cameraCaptures.forEach((c) => formData.append("camera_images", c));
 
@@ -280,17 +289,67 @@
                 return;
             }
 
+            function renderSeverityAndNutrientBlock(res) {
+                const sev = res.severity || {};
+                const np = res.nutrient_pest || {};
+                const cues = (np.nutrient_cues || []).map(c => `<li><strong>${lang === "ta" ? c.nutrient_ta : c.nutrient}:</strong> ${lang === "ta" ? c.detail_ta : c.detail_en}</li>`).join("");
+                const pests = (np.pest_advisories || []).slice(0, 2).map(p => `<li><strong>${lang === "ta" ? p.name_ta : p.name_en}:</strong> ${lang === "ta" ? p.signs_ta : p.signs_en}</li>`).join("");
+                const sevText = sev.available ? (lang === "ta" ? sev.severity_label_ta : sev.severity_label_en) : (lang === "ta" ? "தீவிரம் கணிக்கப்படவில்லை" : "Severity not computed");
+                return `
+                    <div class="row g-3 small mt-2">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100 border">
+                                <strong class="text-success d-block mb-1"><i class="bi bi-activity me-1"></i>${labels.severity}</strong>
+                                <div class="mb-2">${sevText}</div>
+                                ${res.overlay_url ? `<img src="${res.overlay_url}" class="img-fluid rounded-2 border" style="max-height:130px; object-fit:cover;" alt="Severity Highlight">` : ""}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 h-100 border">
+                                <strong class="text-success d-block mb-1"><i class="bi bi-droplet-half me-1"></i>${lang === "ta" ? "சத்து குறைபாடு & பூச்சி சோதனை" : "Nutrient & Pest Screening"}</strong>
+                                <ul class="mb-2 ps-3">${cues}</ul>
+                                <strong class="text-success d-block mb-1">${lang === "ta" ? "பயிர் பூச்சி எச்சரிக்கை" : "Crop Pest Watch"}</strong>
+                                <ul class="mb-0 ps-3">${pests}</ul>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+
             data.results.forEach((res) => {
                 const card = document.createElement("div");
                 card.className = "agri-card p-4 animate-fade-up";
 
                 if (res.status === "invalid_image") {
-                    const msg = lang === "ta" ? res.message_ta : res.message_en;
+                    const msg = lang === "ta" ? res.message_ta : (lang === "hi" ? (res.message_hi || res.message_en) : res.message_en);
+                    const rejTitle = lang === "ta" ? "படத் தரம் நிராகரிக்கப்பட்டது" : (lang === "hi" ? "छवि अस्वीकृत" : "Image Rejected");
                     card.innerHTML = `
                         <div class="alert alert-danger mb-0 rounded-3">
-                            <h6 class="fw-bold"><i class="bi bi-x-octagon-fill me-2"></i>${res.filename} — ${lang === "ta" ? "படத் தரம் நிராகரிக்கப்பட்டது" : "Image Rejected"}</h6>
+                            <h6 class="fw-bold"><i class="bi bi-x-octagon-fill me-2"></i>${res.filename} — ${rejTitle}</h6>
                             <p class="small mb-0">${msg}</p>
                         </div>`;
+                    resultsContainer.appendChild(card);
+                    return;
+                }
+
+                if (res.status === "offline_screen") {
+                    const msg = lang === "ta" ? res.message_ta : res.message_en;
+                    const sev = res.severity || {};
+                    const sevBadge = sev.severity_level === "Severe" ? "bg-danger" : (sev.severity_level === "Moderate" ? "bg-warning text-dark" : "bg-success");
+                    card.innerHTML = `
+                        <div class="row g-3 align-items-center mb-2">
+                            <div class="col-md-4">
+                                <img src="${res.image_url}" class="img-fluid rounded-3 w-100 border" style="max-height: 170px; object-fit: cover;" alt="${res.filename}">
+                            </div>
+                            <div class="col-md-8">
+                                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                    <span class="badge ${sevBadge} rounded-pill px-3 py-2">${lang === "ta" ? "ஆஃப்லைன் OpenCV ஆய்வு" : "Offline OpenCV Screening"} • ${sev.severity_level || "Checked"}</span>
+                                    <span class="small text-muted">${res.quality.resolution} • Sharpness ${res.quality.blur_score}</span>
+                                </div>
+                                <h5 class="fw-bold text-success mb-1">${res.filename}</h5>
+                                <p class="small text-muted mb-2">${msg}</p>
+                            </div>
+                        </div>
+                        ${renderSeverityAndNutrientBlock(res)}`;
                     resultsContainer.appendChild(card);
                     return;
                 }
@@ -301,18 +360,24 @@
                 const desc = lang === "ta" ? d.description_ta : d.description_en;
                 const symp = lang === "ta" ? d.symptoms_ta : d.symptoms_en;
                 const caus = lang === "ta" ? d.causes_ta : d.causes_en;
-                const sevNote = res.severity_assessment || (lang === "ta" ? d.severity_note_ta : d.severity_note_en) || (lang === "ta" ? "வகைப்பாடு மாதிரி தீவிர சதவீதத்தைக் கணக்கிடாது." : "Not quantitatively assessed by classification model.");
+                const sevNote = res.severity_assessment || (lang === "ta" ? d.severity_note_ta : d.severity_note_en) || txtByLang("Not quantitatively assessed.", "வகைப்பாடு மாதிரி தீவிர சதவீதத்தைக் கணக்கிடாது.", "मात्रात्मक रूप से आकलन नहीं किया गया।");
                 const prev = lang === "ta" ? d.prevention_ta : d.prevention_en;
                 const treat = lang === "ta" ? d.treatment_ta : d.treatment_en;
                 const exp = lang === "ta" ? d.expert_guidance_ta : d.expert_guidance_en;
                 const wrisk = lang === "ta" ? d.weather_risk_ta : d.weather_risk_en;
 
-                const badgeClass = res.is_unsupported ? "bg-secondary" : (res.is_healthy ? "bg-success" : "bg-danger");
+                const badgeClass = res.is_unsupported ? "bg-warning text-dark" : (res.is_healthy ? "bg-success" : "bg-danger");
                 const statusBadgeText = res.is_unsupported
-                    ? (lang === "ta" ? "நிச்சயமற்றது" : "Uncertain")
-                    : (res.is_healthy ? (lang === "ta" ? "ஆரோக்கியமானது" : "Healthy") : (lang === "ta" ? "நோய் கண்டறியப்பட்டது" : "Disease Detected"));
+                    ? txtByLang("Uncertain / Unsupported Crop", "நிச்சயமற்றது / ஆதரிக்கப்படாத பயிர்", "अनिश्चित / असमर्थित फसल")
+                    : (res.is_healthy ? txtByLang("Healthy", "ஆரோக்கியமானது", "स्वस्थ") : txtByLang("Disease Detected", "நோய் கண்டறியப்பட்டது", "रोग पहचाना गया"));
 
-                const speechText = `${cropTitle}. ${diseaseTitle}. ${labels.confidence}: ${res.confidence_pct}%. ${desc} ${prev} ${treat}`;
+                const mainHeading = res.is_unsupported
+                    ? `${txtByLang("Uncertain Prediction", "நிச்சயமற்ற கணிப்பு", "अनिश्चित परिणाम")} (${cropTitle} — ${diseaseTitle})`
+                    : `${cropTitle} — ${diseaseTitle}`;
+
+                const speechText = res.is_unsupported
+                    ? `${statusBadgeText}. ${labels.confidence}: ${res.confidence_pct}%. ${labels.unsupported} ${exp}`
+                    : `${cropTitle}. ${diseaseTitle}. ${labels.confidence}: ${res.confidence_pct}%. ${sevNote}. ${desc} ${prev} ${treat}`;
 
                 card.innerHTML = `
                     <div class="row g-3 align-items-center mb-3">
@@ -324,10 +389,10 @@
                                 <span class="badge ${badgeClass} rounded-pill px-3 py-2">${statusBadgeText}</span>
                                 <span class="small text-muted">${res.quality.resolution} • Sharpness ${res.quality.blur_score}</span>
                             </div>
-                            <h4 class="fw-bold text-success mb-1">${cropTitle} — ${diseaseTitle}</h4>
+                            <h4 class="fw-bold text-success mb-1">${mainHeading}</h4>
                             <div class="small fw-semibold mb-1">${labels.confidence}: <strong>${res.confidence_pct}%</strong></div>
                             <div class="progress rounded-pill mb-2" style="height: 10px;">
-                                <div class="progress-bar ${res.is_low_confidence ? 'bg-warning' : 'bg-success'}" style="width: ${res.confidence_pct}%"></div>
+                                <div class="progress-bar ${res.is_unsupported ? 'bg-danger' : (res.is_low_confidence ? 'bg-warning' : 'bg-success')}" style="width: ${res.confidence_pct}%"></div>
                             </div>
                             <div class="d-flex flex-wrap gap-2 mt-2">
                                 <a href="${res.pdf_url}" class="btn btn-agri btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i>${labels.pdf}</a>
@@ -338,18 +403,27 @@
                     </div>
 
                     ${res.is_unsupported ? `<div class="alert alert-danger small rounded-3">${labels.unsupported}</div>` : (res.is_low_confidence ? `<div class="alert alert-warning small rounded-3">${labels.lowConf}</div>` : "")}
-                    ${res.crop_mismatch_warning ? `<div class="alert alert-info small rounded-3">${lang === "ta" ? "குறிப்பு: நீங்கள் தேர்ந்தெடுத்த பயிரை விட வேறு பயிர் இலை போலத் தெரிகிறது. தானியங்கி பயிர் அடையாளத்தை முயற்சிக்கவும்." : "Note: Image features resemble a different crop than manually selected. Try Automatic Crop Identification."}</div>` : ""}
+                    ${res.crop_mismatch_warning ? `<div class="alert alert-info small rounded-3">${txtByLang("Note: Image features resemble a different crop than manually selected. Try Automatic Crop Identification.", "குறிப்பு: நீங்கள் தேர்ந்தெடுத்த பயிரை விட வேறு பயிர் இலை போலத் தெரிகிறது. தானியங்கி பயிர் அடையாளத்தை முயற்சிக்கவும்.", "नोट: छवि की विशेषताएँ चुनी गई फसल से अलग दिखती हैं। कृपया स्वचालित फसल पहचान आज़माएँ।")}</div>` : ""}
 
+                    ${(res.top_predictions && res.top_predictions.length > 1) ? `
+                    <div class="mb-3 p-2 rounded-3 bg-light border small">
+                        <strong class="text-success d-block mb-1">${txtByLang("Top-3 Multi-Disease Candidates:", "முதல் 3 நோய் கணிப்பு வாய்ப்புகள்:", "शीर्ष-3 रोग संभावनाएँ:")}</strong>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${res.top_predictions.map(tp => `<span class="badge bg-white text-dark border">${tp.crop_name} — ${tp.disease_name}: ${(tp.confidence * 100).toFixed(1)}%</span>`).join("")}
+                        </div>
+                    </div>` : ""}
+
+                    ${res.is_unsupported ? "" : `
                     <p class="small text-muted mb-3">${desc}</p>
                     <div class="row g-3 small">
                         ${symp ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.symptoms}</strong>${symp}</div></div>` : ""}
                         ${caus ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.causes}</strong>${caus}</div></div>` : ""}
                         ${prev ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.prevention}</strong>${prev}</div></div>` : ""}
                         ${treat ? `<div class="col-md-6"><div class="p-3 bg-light rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.treatment}</strong>${treat}</div></div>` : ""}
-                        <div class="col-md-6"><div class="p-3 bg-success-subtle rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.severity}</strong>${sevNote}</div></div>
-                        <div class="col-md-6"><div class="p-3 bg-success-subtle rounded-3 h-100"><strong class="text-success d-block mb-1">${labels.expert}</strong>${exp}</div></div>
+                        <div class="col-12"><div class="p-3 bg-success-subtle rounded-3"><strong class="text-success d-block mb-1">${labels.expert}</strong>${exp}</div></div>
                         ${wrisk ? `<div class="col-12"><div class="p-3 bg-warning-subtle rounded-3"><strong class="text-dark d-block mb-1"><i class="bi bi-cloud-sun me-1"></i>${labels.weatherRisk}</strong>${wrisk}</div></div>` : ""}
-                    </div>
+                    </div>`}
+                    ${renderSeverityAndNutrientBlock(res)}
                 `;
 
                 card.querySelector(".speak-btn").addEventListener("click", () => agriSpeak(speechText, lang));

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ t('soil_health_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-layers me-1"></i>RandomForest ML • Soil Health Card</span>
+        <h1 class="section-heading mb-1">{{ t('soil_health_title') }}</h1>
+        <p class="text-muted small">{{ 'Enter soil lab parameters (N, P, K, pH, Organic Carbon, EC, Moisture) for AI soil health classification and amendment guidance.' if lang == 'en' else 'மண் பரிசோதனை அளவுகளை (N, P, K, pH, அங்கக கார்பன், EC, ஈரப்பதம்) உள்ளிட்டு AI மண் வள கணிப்பைப் பெறுங்கள்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Nitrogen N (kg/ha)</label>
+                            <input type="number" step="1" name="n" class="form-control" value="{{ form_vals.n }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Phosphorus P (kg/ha)</label>
+                            <input type="number" step="1" name="p" class="form-control" value="{{ form_vals.p }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Potassium K (kg/ha)</label>
+                            <input type="number" step="1" name="k" class="form-control" value="{{ form_vals.k }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Soil pH (3–11)</label>
+                            <input type="number" step="0.1" name="ph" class="form-control" value="{{ form_vals.ph }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Organic C (%)</label>
+                            <input type="number" step="0.05" name="oc" class="form-control" value="{{ form_vals.oc }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">EC (dS/m)</label>
+                            <input type="number" step="0.05" name="ec" class="form-control" value="{{ form_vals.ec }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label fw-semibold">Moisture (%)</label>
+                            <input type="number" step="1" name="moisture" class="form-control" value="{{ form_vals.moisture }}" required>
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-agri w-100">{{ 'Predict Soil Health' if lang == 'en' else 'மண் வளத்தைக் கணிக்க' }}</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div>
+                        <span class="badge {{ 'bg-success' if result.grade == 'Optimal' else ('bg-warning text-dark' if result.grade == 'Moderately Deficient' else 'bg-danger') }} px-3 py-2 rounded-pill">
+                            {{ result.grade_ta if lang == 'ta' else result.grade }}
+                        </span>
+                        <span class="small text-muted ms-2">Confidence: {{ result.confidence_pct }}% (Model Test Acc: {{ result.model_accuracy_pct }}%)</span>
+                    </div>
+                    <button type="button" class="btn btn-agri-outline btn-sm" onclick="agriSpeak(`{{ (result.advice_ta if lang == 'ta' else result.advice_en)|join(' ') }}`, '{{ lang }}')">
+                        <i class="bi bi-volume-up me-1"></i>{{ t('btn_speak_report') }}
+                    </button>
+                </div>
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-bordered small mb-0">
+                        <thead class="table-light"><tr><th>Parameter</th><th>Value</th><th>Status</th></tr></thead>
+                        <tbody>
+                            {% for ch in result.checks %}
+                            <tr>
+                                <td class="fw-semibold">{{ ch.param }}</td>
+                                <td>{{ ch.value }}</td>
+                                <td><span class="badge {{ 'bg-success-subtle text-success' if ch.status == 'Optimal' else 'bg-warning-subtle text-dark' }}">{{ ch.status }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h6 class="fw-bold text-success">{{ 'Soil Reclamation & Management Plan' if lang == 'en' else 'மண் மேம்பாட்டுப் பரிந்துரைகள்' }}</h6>
+                <ul class="small mb-0">
+                    {% for item in (result.advice_ta if lang == 'ta' else result.advice_en) %}
+                        <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-layers fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Submit your soil parameters on the left to view AI soil health classification and nutrient balance.' if lang == 'en' else 'மண் வள அறிக்கையைப் பெற இடதுபுறத்தில் உள்ள அளவுகளைச் சமர்ப்பிக்கவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

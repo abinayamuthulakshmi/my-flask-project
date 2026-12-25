@@ -66,6 +66,16 @@ def dashboard():
     )
 
     profile = query_one("SELECT district FROM farmer_profiles WHERE user_id = ?", (user["id"],))
+    district = profile["district"] if profile and profile["district"] else "Thanjavur"
+    recent_predictions = query_all(
+        """SELECT id, module_type, summary_title, created_at
+           FROM agri_predictions
+           WHERE user_id = ?
+           ORDER BY created_at DESC, id DESC
+           LIMIT 6""",
+        (user["id"],),
+    )
+    weather_snapshot = fetch_weather(district)
     return render_template(
         "dashboard.html",
         user=user,
@@ -75,10 +85,12 @@ def dashboard():
             "diseased": int(totals["diseased_scans"] or 0),
         },
         recent_scans=recent_scans,
+        recent_predictions=recent_predictions,
+        weather_snapshot=weather_snapshot,
         crop_stats=crop_stats,
         disease_stats=disease_stats,
         notifications=notifications,
-        district=(profile["district"] if profile and profile["district"] else "Thanjavur"),
+        district=district,
     )
 
 
@@ -133,7 +145,7 @@ def weather_dashboard():
 
 @farmer_bp.route("/calendar")
 def crop_calendar():
-    """Render interactive crop calendar and growth-stage guidance."""
+    """Render interactive crop calendar, growth-stage guidance, and farming activity tracker."""
     crops = query_all("SELECT * FROM crops WHERE is_active = 1 ORDER BY name_en ASC")
     parsed_crops = []
     for c in crops:
@@ -142,5 +154,13 @@ def crop_calendar():
         except Exception:
             stages = []
         parsed_crops.append({**c, "stages": stages})
-    return render_template("calendar.html", crops=parsed_crops)
+
+    user = get_current_user()
+    activities = []
+    if user:
+        activities = query_all(
+            "SELECT * FROM farming_activities WHERE user_id = ? ORDER BY activity_date ASC, id DESC",
+            (user["id"],),
+        )
+    return render_template("calendar.html", crops=parsed_crops, activities=activities)
 

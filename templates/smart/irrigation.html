@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ t('irrigation_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-droplet-fill me-1"></i>FAO-56 ETc + Live Weather</span>
+        <h1 class="section-heading mb-1">{{ t('irrigation_title') }}</h1>
+        <p class="text-muted small">{{ 'Combines your current soil moisture, crop growth stage, soil type, and Open-Meteo rain forecast to optimize water usage.' if lang == 'en' else 'மண் ஈரப்பதம், பயிர் வளர்ச்சி நிலை மற்றும் நேரடி மழை முன்னறிவிப்பைக் கொண்டு நீர் பாசனத் திட்டத்தைக் கணிக்கிறது.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+                            <select name="crop_slug" class="form-select">
+                                {% for slug, agro in crops.items() %}
+                                    <option value="{{ slug }}" {% if form_vals.crop_slug == slug %}selected{% endif %}>{{ agro.ta if lang == 'ta' else slug.title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Growth Stage' if lang == 'en' else 'வளர்ச்சிப் பருவம்' }}</label>
+                            <select name="growth_stage" class="form-select">
+                                {% for gs in ['Initial', 'Vegetative', 'Flowering', 'Maturity'] %}
+                                    <option value="{{ gs }}" {% if form_vals.growth_stage == gs %}selected{% endif %}>{{ gs }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Soil Moisture (%)' if lang == 'en' else 'மண் ஈரப்பதம் (%)' }}</label>
+                            <input type="number" step="1" name="soil_moisture_pct" class="form-control" value="{{ form_vals.soil_moisture_pct }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Soil Type' if lang == 'en' else 'மண் வகை' }}</label>
+                            <select name="soil_type" class="form-select">
+                                {% for st in soil_types %}<option value="{{ st }}" {% if form_vals.soil_type == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'District / Location' if lang == 'en' else 'மாவட்டம் / இடம்' }}</label>
+                            <input type="text" name="location" list="irrDistricts" class="form-control" value="{{ form_vals.location }}" required>
+                            <datalist id="irrDistricts">{% for d in districts %}<option value="{{ d }}">{% endfor %}</datalist>
+                        </div>
+                        <div class="col-12 mt-3"><button type="submit" class="btn btn-agri w-100">{{ 'Calculate Irrigation Plan' if lang == 'en' else 'பாசன அளவைக் கணிக்க' }}</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="alert {{ 'alert-warning' if result.status == 'irrigate' else ('alert-info' if result.status == 'skip' else 'alert-success') }} rounded-3 mb-3">
+                    <h5 class="fw-bold mb-1">{{ result.decision_ta if lang == 'ta' else result.decision_en }}</h5>
+                    <div class="small">{{ 'Next irrigation check in:' if lang == 'en' else 'அடுத்த பாசன ஆய்வு:' }} <strong>{{ result.next_irrigation_days }} days</strong></div>
+                </div>
+                <div class="row g-3 small mb-3">
+                    <div class="col-4"><div class="p-3 bg-light rounded-3 text-center"><div>ET₀</div><strong>{{ result.et0_mm_day }} mm/d</strong></div></div>
+                    <div class="col-4"><div class="p-3 bg-light rounded-3 text-center"><div>Crop ETc</div><strong>{{ result.etc_mm_day }} mm/d</strong></div></div>
+                    <div class="col-4"><div class="p-3 bg-light rounded-3 text-center"><div>24h Rain</div><strong>{{ result.weather_used.rain_24h_mm }} mm</strong></div></div>
+                </div>
+                <p class="small text-muted mb-0">
+                    Weather used for <strong>{{ result.weather_used.location }}</strong>: {{ result.weather_used.temp_c }}°C, {{ result.weather_used.humidity_pct }}% RH
+                    ({{ 'Live Open-Meteo' if result.weather_used.live else 'Standard Fallback' }}).
+                </p>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-droplet-fill fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Enter soil moisture and crop stage to get weather-aware irrigation advice.' if lang == 'en' else 'வானிலை சார்ந்த பாசன ஆலோசனையைப் பெற விவரங்களை உள்ளிடவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

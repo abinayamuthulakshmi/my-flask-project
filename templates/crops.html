@@ -22,10 +22,12 @@
                 <div>
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <span class="icon-circle"><i class="bi bi-flower2"></i></span>
-                        {% if c.is_supported_ai %}
-                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">AI Disease Detection</span>
+                        {% if c.get('is_dynamic') %}
+                            <span class="badge bg-info-subtle text-info-emphasis rounded-pill px-3 py-2">{{ 'Dynamic Plant Guide' if lang == 'en' else 'தாவர வழிகாட்டி' }}</span>
+                        {% elif c.is_supported_ai %}
+                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">{{ c.disease_count }} {{ 'Profiles' if lang == 'en' else 'நோய்/ஆரோக்கியம்' }}</span>
                         {% else %}
-                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">Growing Guide</span>
+                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">{{ c.disease_count }} {{ 'Profiles' if lang == 'en' else 'வழிகாட்டி' }}</span>
                         {% endif %}
                     </div>
                     <h4 class="fw-bold mb-1">{{ c.name_ta if lang == 'ta' else c.name_en }}</h4>
@@ -33,7 +35,7 @@
                     <p class="small text-muted">{{ (c.growing_guide_ta if lang == 'ta' else c.growing_guide_en)[:130] }}...</p>
                 </div>
                 <div class="d-flex gap-2 pt-3 border-top">
-                    <a href="{{ url_for('main.crop_detail', slug=c.slug) }}" class="btn btn-agri btn-sm flex-grow-1">{{ 'Open Guide' if lang == 'en' else 'வழிகாட்டி பார்' }}</a>
+                    <a href="{{ url_for('main.custom_crop_detail', name=c.name_en) if c.get('is_dynamic') else url_for('main.crop_detail', slug=c.slug) }}" class="btn btn-agri btn-sm flex-grow-1">{{ 'Open Guide' if lang == 'en' else 'வழிகாட்டி பார்' }}</a>
                     <a href="{{ url_for('detect.detect_page') }}" class="btn btn-agri-outline btn-sm"><i class="bi bi-camera"></i></a>
                 </div>
             </div>

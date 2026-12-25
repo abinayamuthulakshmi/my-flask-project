@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Water Quality Analysis — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-moisture me-1"></i>FAO Irrigation Water Standards</span>
+        <h1 class="section-heading mb-1">{{ 'Irrigation Water Quality Analysis' if lang == 'en' else 'பாசன நீர் தர ஆய்வு' }}</h1>
+        <p class="text-muted small">{{ 'Test borewell/canal water pH, TDS, Electrical Conductivity (EC), hardness, and chloride for crop safety.' if lang == 'en' else 'கிணறு/கால்வாய் நீரின் pH, TDS, EC, கடினத்தன்மை மற்றும் குளோரைடு அளவுகளைச் சோதிக்கவும்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-6"><label class="form-label fw-semibold">Water pH</label><input type="number" step="0.1" name="ph" class="form-control" value="{{ form_vals.ph }}" required></div>
+                        <div class="col-6"><label class="form-label fw-semibold">TDS (ppm / mg/L)</label><input type="number" step="10" name="tds_ppm" class="form-control" value="{{ form_vals.tds_ppm }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">EC (dS/m)</label><input type="number" step="0.05" name="ec_ds_m" class="form-control" value="{{ form_vals.ec_ds_m }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Hardness (ppm)</label><input type="number" step="5" name="hardness_ppm" class="form-control" value="{{ form_vals.hardness_ppm }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Chloride (ppm)</label><input type="number" step="5" name="chloride_ppm" class="form-control" value="{{ form_vals.chloride_ppm }}" required></div>
+                        <div class="col-12 mt-3"><button type="submit" class="btn btn-agri w-100">{{ 'Analyze Water Quality' if lang == 'en' else 'நீரின் தரத்தை ஆய்வு செய்க' }}</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <span class="badge bg-{{ result.badge }} px-3 py-2 rounded-pill mb-3">{{ result.grade_ta if lang == 'ta' else result.grade }}</span>
+                <ul class="small mb-0">
+                    {% for item in (result.issues_ta if lang == 'ta' else result.issues_en) %}
+                        <li class="mb-1">{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-moisture fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Submit water test values to evaluate salinity, drip-clogging, and leaf-burn risk.' if lang == 'en' else 'பாசன நீர் பரிசோதனை அளவுகளை உள்ளிடவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

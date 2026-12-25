@@ -6,8 +6,69 @@
     <div class="mb-4">
         <span class="section-tag"><i class="bi bi-calendar3 me-1"></i>{{ t('calendar_title') }}</span>
         <h1 class="section-heading mb-1">{{ t('calendar_title') }}</h1>
-        <p class="text-muted small">{{ 'Crop growth timelines, planting seasons, and stage-wise care across supported crops.' if lang == 'en' else 'பயிர்களின் சாகுபடி பருவங்கள் மற்றும் வளர்ச்சி நிலை கால அட்டவணை.' }}</p>
+        <p class="text-muted small">{{ 'Crop growth timelines, planting seasons, and personal farming activity tracking.' if lang == 'en' else 'பயிர்களின் சாகுபடி பருவங்கள் மற்றும் விவசாய செயல்பாடு கண்காணிப்பு.' }}</p>
     </div>
+
+    {% if current_user %}
+    <div class="agri-card p-4 mb-5">
+        <h5 class="fw-bold text-success mb-3"><i class="bi bi-check2-square me-2"></i>{{ 'Farming Activity Tracker' if lang == 'en' else 'விவசாய செயல்பாடு பதிவேடு' }}</h5>
+        <form method="post" action="{{ url_for('smart.add_activity') }}" class="row g-2 align-items-end mb-3 small">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+                <select name="crop_name" class="form-select form-select-sm">
+                    {% for c in crops %}<option value="{{ c.name_en }}">{{ c.name_ta if lang == 'ta' else c.name_en }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ 'Activity' if lang == 'en' else 'செயல்பாடு' }}</label>
+                <select name="activity_type" class="form-select form-select-sm">
+                    <option value="Sowing / Transplanting">Sowing / Transplanting</option>
+                    <option value="Irrigation">Irrigation</option>
+                    <option value="Fertilizer Application">Fertilizer Application</option>
+                    <option value="Weeding & Scouting">Weeding &amp; Scouting</option>
+                    <option value="Harvesting">Harvesting</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">{{ 'Date' if lang == 'en' else 'தேதி' }}</label>
+                <input type="date" name="activity_date" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">{{ 'Notes' if lang == 'en' else 'குறிப்பு' }}</label>
+                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Plot A...">
+            </div>
+            <div class="col-md-1"><button type="submit" class="btn btn-agri btn-sm w-100">+</button></div>
+        </form>
+
+        {% if activities %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle small mb-0">
+                <thead class="table-light"><tr><th>Date</th><th>Crop</th><th>Activity</th><th>Notes</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                    {% for a in activities %}
+                    <tr>
+                        <td>{{ a.activity_date }}</td>
+                        <td class="fw-semibold">{{ a.crop_name }}</td>
+                        <td>{{ a.activity_type }}</td>
+                        <td class="text-muted">{{ a.notes }}</td>
+                        <td><span class="badge {{ 'bg-success' if a.status == 'completed' else 'bg-warning text-dark' }}">{{ a.status }}</span></td>
+                        <td>
+                            <form method="post" action="{{ url_for('smart.toggle_activity', act_id=a.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-success btn-sm">{{ 'Mark Done' if a.status == 'planned' else 'Reopen' }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="small text-muted mb-0">{{ 'No activities logged yet. Add sowing, irrigation, or fertilizer tasks above.' if lang == 'en' else 'இதுவரை செயல்பாடுகள் பதிவு செய்யப்படவில்லை.' }}</p>
+        {% endif %}
+    </div>
+    {% endif %}
 
     <div class="row g-4">
         {% for c in crops %}

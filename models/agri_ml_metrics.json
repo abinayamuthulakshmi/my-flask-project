@@ -1,0 +1,10 @@
+{
+  "soil_health_accuracy": 0.9,
+  "crop_recommendation_accuracy": 0.9192,
+  "yield_prediction_r2": 0.9645,
+  "fertilizer_recommendation_accuracy": 0.9775,
+  "early_risk_accuracy": 0.9417,
+  "irrigation_accuracy": 0.9944,
+  "water_quality_accuracy": 0.9944,
+  "chatbot_nlp_intent_accuracy": 0.636
+}

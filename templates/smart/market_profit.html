@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Market Price &amp; Profit Estimator — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-currency-rupee me-1"></i>MSP Benchmark &amp; Farm Economics</span>
+        <h1 class="section-heading mb-1">{{ 'Market Price Reference & Farming Cost / Profit Estimator' if lang == 'en' else 'சந்தை விலை & விவசாய செலவு / லாப மதிப்பீடு' }}</h1>
+        <p class="text-muted small">{{ 'Compare input costs against expected yield and MSP/market prices to estimate net profit, ROI, and break-even price.' if lang == 'en' else 'உங்கள் சாகுபடி செலவு, மகசூல் மற்றும் சந்தை விலையைக் கணக்கிட்டு நிகர லாபத்தை அறியுங்கள்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 small">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+                            <select name="crop_slug" class="form-select">
+                                {% for slug, agro in crops.items() %}
+                                    <option value="{{ slug }}" {% if form_vals.crop_slug == slug %}selected{% endif %}>{{ agro.ta if lang == 'ta' else slug.title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-3"><label class="form-label fw-semibold">Acres</label><input type="number" step="0.1" name="area_acres" class="form-control" value="{{ form_vals.area_acres }}" required></div>
+                        <div class="col-3"><label class="form-label fw-semibold">Yield (t/ha)</label><input type="number" step="0.1" name="expected_yield_t_ha" class="form-control" value="{{ form_vals.expected_yield_t_ha }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Seed Cost (₹)</label><input type="number" name="seed_cost" class="form-control" value="{{ form_vals.seed_cost }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Fertilizer (₹)</label><input type="number" name="fertilizer_cost" class="form-control" value="{{ form_vals.fertilizer_cost }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Labor (₹)</label><input type="number" name="labor_cost" class="form-control" value="{{ form_vals.labor_cost }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Irrigation (₹)</label><input type="number" name="irrigation_cost" class="form-control" value="{{ form_vals.irrigation_cost }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Other Cost (₹)</label><input type="number" name="other_cost" class="form-control" value="{{ form_vals.other_cost }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">Price / Quintal (₹)</label><input type="number" name="selling_price_quintal" class="form-control" value="{{ form_vals.selling_price_quintal }}" required></div>
+                        <div class="col-12 mt-3"><button type="submit" class="btn btn-agri w-100">{{ 'Calculate Cost & Profit' if lang == 'en' else 'செலவு & லாபம் கணக்கிடுக' }}</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="row g-3 small mb-3">
+                    <div class="col-6"><div class="p-3 bg-light rounded-3"><div>Total Input Cost</div><strong class="fs-5">₹ {{ "{:,.0f}".format(result.total_cost) }}</strong></div></div>
+                    <div class="col-6"><div class="p-3 bg-light rounded-3"><div>Gross Revenue</div><strong class="fs-5 text-success">₹ {{ "{:,.0f}".format(result.gross_revenue) }}</strong></div></div>
+                    <div class="col-6"><div class="p-3 bg-success-subtle rounded-3"><div>Estimated Net Profit</div><strong class="fs-4 {{ 'text-success' if result.net_profit >= 0 else 'text-danger' }}">₹ {{ "{:,.0f}".format(result.net_profit) }}</strong></div></div>
+                    <div class="col-6"><div class="p-3 bg-light rounded-3"><div>ROI / Break-Even</div><strong>{{ result.roi_pct }}% • ₹ {{ result.breakeven_per_quintal }}/q</strong></div></div>
+                </div>
+                <p class="small text-muted mb-0">
+                    Expected Harvest: <strong>{{ result.total_quintals }} quintals</strong> • Reference MSP Benchmark: <strong>₹ {{ result.reference_msp }}/q</strong> • Typical Market Band: <strong>₹ {{ result.market_range }}/q</strong>.
+                </p>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-currency-rupee fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Enter your cultivation expenses and expected price to compute profit and break-even price.' if lang == 'en' else 'சாகுபடி செலவு மற்றும் சந்தை விலையை உள்ளிட்டு நிகர லாபத்தைக் கணக்கிடுங்கள்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

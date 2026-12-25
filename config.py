@@ -34,7 +34,9 @@ class Config:
 
     # AI model & prediction thresholds
     MODEL_PATH = str(BASE_DIR / os.getenv("MODEL_PATH", "models/agrismart_mobilenetv2.keras"))
+    TFLITE_MODEL_PATH = str(BASE_DIR / os.getenv("TFLITE_MODEL_PATH", "models/agrismart_mobilenetv2.tflite"))
     CLASS_INDICES_PATH = str(BASE_DIR / os.getenv("CLASS_INDICES_PATH", "models/class_indices.json"))
+    MODELS_DIR = BASE_DIR / "models"
     IMAGE_SIZE = (224, 224)
 
     # Below CONFIDENCE_THRESHOLD -> uncertain / potentially unsupported crop warning
@@ -45,11 +47,11 @@ class Config:
     # OpenCV image quality validation thresholds
     MIN_IMAGE_WIDTH = int(os.getenv("MIN_IMAGE_WIDTH", "100"))
     MIN_IMAGE_HEIGHT = int(os.getenv("MIN_IMAGE_HEIGHT", "100"))
-    BLUR_LAPLACIAN_THRESHOLD = float(os.getenv("BLUR_LAPLACIAN_THRESHOLD", "45.0"))
+    BLUR_LAPLACIAN_THRESHOLD = float(os.getenv("BLUR_LAPLACIAN_THRESHOLD", "22.0"))
     MIN_GREEN_RATIO = float(os.getenv("MIN_GREEN_RATIO", "0.05"))
 
-    # Localization
-    SUPPORTED_LANGUAGES = ("en", "ta")
+    # Localization (English, Tamil, Hindi)
+    SUPPORTED_LANGUAGES = ("en", "ta", "hi")
     DEFAULT_LANGUAGE = os.getenv("DEFAULT_LANGUAGE", "en")
 
     # Session security

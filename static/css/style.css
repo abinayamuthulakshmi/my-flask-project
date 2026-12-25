@@ -15,7 +15,7 @@
 }
 
 body {
-    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
     background-color: var(--agri-cream);
     color: var(--agri-ink);
     line-height: 1.65;

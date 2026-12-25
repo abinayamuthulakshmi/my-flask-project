@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(190) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     role ENUM('farmer', 'admin') NOT NULL DEFAULT 'farmer',
-    preferred_lang ENUM('en', 'ta') NOT NULL DEFAULT 'en',
+    preferred_lang ENUM('en', 'ta', 'hi') NOT NULL DEFAULT 'en',
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -131,5 +131,44 @@ CREATE TABLE IF NOT EXISTS feedback (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_feedback_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS govt_schemes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(60) NOT NULL UNIQUE,
+    title_en VARCHAR(220) NOT NULL,
+    title_ta VARCHAR(220) NOT NULL,
+    category VARCHAR(80) NOT NULL,
+    state_scope VARCHAR(80) NOT NULL DEFAULT 'All India',
+    eligibility_en TEXT NOT NULL,
+    eligibility_ta TEXT NOT NULL,
+    benefit_en TEXT NOT NULL,
+    benefit_ta TEXT NOT NULL,
+    how_to_apply_en TEXT NOT NULL,
+    how_to_apply_ta TEXT NOT NULL,
+    official_url VARCHAR(255) DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS farming_activities (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    crop_name VARCHAR(120) NOT NULL,
+    activity_type VARCHAR(80) NOT NULL,
+    activity_date DATE NOT NULL,
+    notes TEXT,
+    status ENUM('planned', 'completed') NOT NULL DEFAULT 'planned',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_activity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS agri_predictions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NULL,
+    module_type VARCHAR(60) NOT NULL,
+    summary_title VARCHAR(200) NOT NULL,
+    input_json LONGTEXT NOT NULL,
+    result_json LONGTEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_pred_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

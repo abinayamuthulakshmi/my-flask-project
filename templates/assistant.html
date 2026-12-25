@@ -4,53 +4,64 @@
 {% block content %}
 <div class="container py-5" style="max-width: 960px;">
     <div class="text-center mb-4">
-        <span class="section-tag"><i class="bi bi-mic-fill me-1"></i>Tamil &amp; English Voice AI</span>
+        <span class="section-tag"><i class="bi bi-mic-fill me-1"></i>English, தமிழ் &amp; हिन्दी Voice AI</span>
         <h1 class="section-heading">{{ t('assistant_title') }}</h1>
-        <p class="text-muted small">{{ 'Ask about crop cultivation, soil pH, fertilizers, irrigation, weather risks, or disease symptoms by typing or speaking.' if lang == 'en' else 'பயிர் வளர்ப்பு, மண், உரம், நீர் பாசனம், வானிலை மற்றும் நோய் அறிகுறிகளை தட்டச்சு செய்தோ தமிழ் குரலில் பேசியோ கேளுங்கள்.' }}</p>
+        <p class="text-muted small">{{ 'Ask about crop cultivation, soil pH, fertilizers, irrigation, weather risks, or disease symptoms by typing or speaking.' if lang == 'en' else ('பயிர் வளர்ப்பு, மண், உரம், நீர் பாசனம், வானிலை மற்றும் நோய் அறிகுறிகளை தட்டச்சு செய்தோ தமிழ் குரலில் பேசியோ கேளுங்கள்.' if lang == 'ta' else 'फसल खेती, मिट्टी, उर्वरक, सिंचाई, मौसम और रोग के लक्षण टाइप करके या बोलकर पूछें।') }}</p>
     </div>
 
     <div class="agri-card p-4">
-        <!-- Quick Prompt Chips -->
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            {% set prompts = [
-                ("Rice fertilizer guide", "நெல் உர மேலாண்மை"),
-                ("Tomato Early Blight symptoms", "தக்காளி இலைக்கருகல் அறிகுறிகள்"),
-                ("Chilli Leaf Curl prevention", "மிளகாய் இலை சுருள் தடுப்பு"),
-                ("Soil management tips", "மண் மேலாண்மை"),
-                ("Wheat irrigation schedule", "கோதுமை நீர் பாசனம்")
-            ] %}
-            {% for en_q, ta_q in prompts %}
-            <button type="button" class="btn btn-sm btn-outline-success rounded-pill quick-prompt" data-q="{{ ta_q if lang == 'ta' else en_q }}">
-                {{ ta_q if lang == 'ta' else en_q }}
-            </button>
-            {% endfor %}
+        <!-- Quick Prompt Chips + Voice Language Selector -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                {% set prompts = [
+                    ("Rice fertilizer guide", "நெல் உர மேலாண்மை", "धान के लिए उर्वरक सुझाव"),
+                    ("Tomato Early Blight symptoms", "தக்காளி இலைக்கருகல் அறிகுறிகள்", "टमाटर की पत्ती पर भूरे धब्बे रोग"),
+                    ("PM-KISAN & drip subsidy", "சொட்டுநீர் பாசன மானியம்", "ड्रिप सिंचाई सब्सिडी सरकारी योजना"),
+                    ("Soil pH 5.2 tips", "மண் வளம் மற்றும் pH பரிசோதனை", "मिट्टी का पीएच 5.2 सुधार कैसे करें")
+                ] %}
+                {% for en_q, ta_q, hi_q in prompts %}
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill quick-prompt" data-q="{{ ta_q if lang == 'ta' else (hi_q if lang == 'hi' else en_q) }}">
+                    {{ ta_q if lang == 'ta' else (hi_q if lang == 'hi' else en_q) }}
+                </button>
+                {% endfor %}
+            </div>
+            <div class="d-flex align-items-center gap-2 small">
+                <label for="voiceLangSelect" class="fw-bold text-success mb-0"><i class="bi bi-translate me-1"></i>Voice:</label>
+                <select id="voiceLangSelect" class="form-select form-select-sm" style="width: auto;">
+                    <option value="en" {% if lang == 'en' %}selected{% endif %}>English (en-IN)</option>
+                    <option value="ta" {% if lang == 'ta' %}selected{% endif %}>தமிழ் (ta-IN)</option>
+                    <option value="hi" {% if lang == 'hi' %}selected{% endif %}>हिन्दी (hi-IN)</option>
+                </select>
+            </div>
         </div>
 
         <div id="chatBox" class="chat-box mb-3">
             <div class="chat-msg bot shadow-sm">
                 {% if lang == 'ta' %}
-                    வணக்கம்! நான் உங்கள் அக்ரிஸ்மார்ட் AI விவசாய உதவியாளர். பயிர் வளர்ப்பு, உரம், பாசனம், வானிலை அல்லது இலை நோய்கள் குறித்துக் கேளுங்கள். தமிழ் குரல் பொத்தானை அழுத்தியும் பேசலாம்!
+                    வணக்கம்! நான் உங்கள் அக்ரிஸ்மார்ட் AI விவசாய உதவியாளர். தமிழ், ஆங்கிலம் அல்லது இந்தியில் தட்டச்சு செய்தோ மைக் பொத்தானை அழுத்திப் பேசியோ கேளுங்கள்!
+                {% elif lang == 'hi' %}
+                    नमस्ते! मैं आपका एग्रीस्मार्ट AI कृषि सहायक हूँ। आप हिन्दी, तमिल या अंग्रेज़ी में लिखकर या माइक बटन दबाकर बोलकर पूछ सकते हैं!
                 {% else %}
-                    Hello! I am your AgriSmart AI Farming Assistant. Ask me about Rice, Tomato, Potato, Maize, Cotton, Chilli, Grape, Apple, Wheat, Groundnut, Banana, soil, irrigation, fertilizers, or crop diseases.
+                    Hello! I am your AgriSmart AI Farming Assistant. Type or click the mic to speak in English, Tamil (தமிழ்), or Hindi (हिन्दी)!
                 {% endif %}
             </div>
         </div>
 
         <form id="chatForm" class="d-flex gap-2 flex-wrap flex-sm-nowrap">
             <input type="text" id="chatInput" class="form-control form-control-lg rounded-3"
-                   placeholder="{{ 'Type your farming question or use the mic...' if lang == 'en' else 'உங்கள் விவசாயக் கேள்வியை தட்டச்சு செய்க அல்லது மைக் மூலம் பேசுக...' }}" required>
-            <button type="button" id="voiceInputBtn" class="btn btn-agri-outline px-3" title="{{ 'Speak in Tamil / English' if lang == 'en' else 'குரல் உள்ளீடு' }}">
+                   placeholder="{{ 'Type your farming question or use the mic...' if lang == 'en' else ('உங்கள் விவசாயக் கேள்வியை தட்டச்சு செய்க அல்லது மைக் மூலம் பேசுக...' if lang == 'ta' else 'अपना कृषि प्रश्न लिखें या माइक से बोलें...') }}" required>
+            <button type="button" id="voiceInputBtn" class="btn btn-agri-outline px-3" title="Speak in English / Tamil / Hindi">
                 <i class="bi bi-mic-fill"></i>
             </button>
             <button type="submit" class="btn btn-agri px-4">
-                <i class="bi bi-send-fill me-1"></i>{{ 'Ask' if lang == 'en' else 'கேள்' }}
+                <i class="bi bi-send-fill me-1"></i>{{ 'Ask' if lang == 'en' else ('கேள்' if lang == 'ta' else 'पूछें') }}
             </button>
         </form>
 
         <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
             <span>
                 <input type="checkbox" id="autoSpeak" class="form-check-input me-1" checked>
-                <label for="autoSpeak">{{ 'Read replies aloud automatically' if lang == 'en' else 'பதில்களைத் தானாக குரலில் வாசி' }}</label>
+                <label for="autoSpeak">{{ 'Read replies aloud automatically' if lang == 'en' else ('பதில்களைத் தானாக குரலில் வாசி' if lang == 'ta' else 'उत्तर अपने आप बोलकर सुनाएँ') }}</label>
             </span>
             <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" onclick="agriStopSpeech()">{{ t('btn_stop_speech') }}</button>
         </div>
@@ -62,23 +73,50 @@
 <script>
 (() => {
     const lang = "{{ lang }}";
+    const voiceLangSelect = document.getElementById("voiceLangSelect");
     const chatBox = document.getElementById("chatBox");
     const chatForm = document.getElementById("chatForm");
     const chatInput = document.getElementById("chatInput");
     const autoSpeak = document.getElementById("autoSpeak");
     const voiceBtn = document.getElementById("voiceInputBtn");
 
-    function appendMessage(text, sender, replyLang) {
+    function getActiveVoiceLang() {
+        return voiceLangSelect ? voiceLangSelect.value : lang;
+    }
+
+    function appendMessage(text, sender, replyLang, meta) {
         const div = document.createElement("div");
         div.className = `chat-msg ${sender} shadow-sm`;
-        div.textContent = text;
+        if (sender === "bot" && meta && meta.intent) {
+            const badgeRow = document.createElement("div");
+            badgeRow.className = "small mb-1 text-muted";
+            badgeRow.innerHTML = `<span class="badge bg-success-subtle text-success me-1">NLP Intent: ${meta.intent} (${meta.intent_confidence_pct || 0}%)</span>` +
+                (meta.similarity_score ? `<span class="badge bg-light text-dark border">Match: ${(meta.similarity_score * 100).toFixed(0)}%</span>` : "");
+            div.appendChild(badgeRow);
+        }
+        const bodyDiv = document.createElement("div");
+        bodyDiv.textContent = text;
+        div.appendChild(bodyDiv);
+
         if (sender === "bot") {
+            const actions = document.createElement("div");
+            actions.className = "d-flex flex-wrap gap-2 align-items-center mt-2";
             const btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "btn btn-link btn-sm p-0 d-block mt-1 text-success text-decoration-none";
-            btn.innerHTML = `<i class="bi bi-volume-up me-1"></i>${replyLang === "ta" ? "குரலில் கேட்க" : "Listen"}`;
-            btn.onclick = () => agriSpeak(text.replace(/\*\*/g, ""), replyLang || lang);
-            div.appendChild(btn);
+            btn.className = "btn btn-link btn-sm p-0 text-success text-decoration-none";
+            const listenTxt = replyLang === "ta" ? "குரலில் கேட்க" : (replyLang === "hi" ? "सुनें" : "Listen");
+            btn.innerHTML = `<i class="bi bi-volume-up me-1"></i>${listenTxt}`;
+            btn.onclick = () => agriSpeak(text.replace(/\*\*/g, ""), replyLang || getActiveVoiceLang());
+            actions.appendChild(btn);
+
+            if (meta && meta.suggested_url) {
+                const link = document.createElement("a");
+                link.href = meta.suggested_url;
+                link.className = "btn btn-sm btn-outline-success rounded-pill py-0 px-2";
+                link.textContent = meta.suggested_label || "Open Tool";
+                actions.appendChild(link);
+            }
+            div.appendChild(actions);
         }
         chatBox.appendChild(div);
         chatBox.scrollTop = chatBox.scrollHeight;
@@ -86,7 +124,8 @@
 
     async function sendQuery(text) {
         if (!text.trim()) return;
-        appendMessage(text, "user", lang);
+        const activeLang = getActiveVoiceLang();
+        appendMessage(text, "user", activeLang, null);
         chatInput.value = "";
 
         const resp = await fetch("{{ url_for('farmer.assistant_api') }}", {
@@ -95,13 +134,13 @@
                 "Content-Type": "application/json",
                 "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content
             },
-            body: JSON.stringify({ message: text, lang })
+            body: JSON.stringify({ message: text, lang: activeLang })
         });
         const data = await resp.json();
         const reply = (data.reply || "No response.").replace(/\*\*/g, "");
-        appendMessage(reply, "bot", data.lang || lang);
+        appendMessage(reply, "bot", data.lang || activeLang, data);
         if (autoSpeak.checked) {
-            agriSpeak(reply, data.lang || lang);
+            agriSpeak(reply, data.lang || activeLang);
         }
     }
 
@@ -115,7 +154,7 @@
     });
 
     voiceBtn.addEventListener("click", () => {
-        agriStartVoiceInput(chatInput, lang, (transcript) => sendQuery(transcript));
+        agriStartVoiceInput(chatInput, getActiveVoiceLang(), (transcript) => sendQuery(transcript));
     });
 })();
 </script>

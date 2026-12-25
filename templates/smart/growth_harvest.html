@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Growth & Harvest Prediction — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-hourglass-split me-1"></i>GDD Thermal Progress & Harvest Window</span>
+        <h1 class="section-heading mb-1">{{ 'Plant Growth Monitoring & Harvest Prediction' if lang == 'en' else 'பயிர் வளர்ச்சி கண்காணிப்பு & அறுவடை கணிப்பு' }}</h1>
+        <p class="text-muted small">{{ 'Track growth stage completion using sowing date and Growing Degree Days (GDD) to predict your optimal harvest window.' if lang == 'en' else 'விதைத்த தேதி மற்றும் வெப்பநிலை அடிப்படையில் பயிர் வளர்ச்சி நிலை மற்றும் அறுவடை நாட்களைக் கணிக்கவும்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ 'Crop' if lang == 'en' else 'பயிர்' }}</label>
+                            <select name="crop_slug" class="form-select">
+                                {% for slug, agro in crops.items() %}
+                                    <option value="{{ slug }}" {% if form_vals.crop_slug == slug %}selected{% endif %}>{{ agro.ta if lang == 'ta' else slug.title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Sowing / Planting Date' if lang == 'en' else 'விதைத்த தேதி' }}</label>
+                            <input type="date" name="sowing_date_str" class="form-control" value="{{ form_vals.sowing_date_str }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Avg Field Temp (°C)' if lang == 'en' else 'சராசரி வெப்பம் (°C)' }}</label>
+                            <input type="number" step="0.5" name="avg_temp_c" class="form-control" value="{{ form_vals.avg_temp_c }}" required>
+                        </div>
+                        <div class="col-12 mt-3"><button type="submit" class="btn btn-agri w-100">{{ 'Predict Harvest Window' if lang == 'en' else 'அறுவடை நேரத்தைக் கணிக்க' }}</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <h5 class="fw-bold text-success mb-2">{{ result.stage_ta if lang == 'ta' else result.stage_en }} ({{ result.progress_pct }}%)</h5>
+                <div class="progress rounded-pill mb-3" style="height: 14px;">
+                    <div class="progress-bar bg-success" style="width: {{ result.progress_pct }}%"></div>
+                </div>
+                <div class="row g-3 small">
+                    <div class="col-6"><div class="p-3 bg-light rounded-3"><div>Days Elapsed</div><strong>{{ result.days_elapsed }} / {{ result.estimated_duration_days }} days</strong></div></div>
+                    <div class="col-6"><div class="p-3 bg-light rounded-3"><div>Days Remaining</div><strong>{{ result.days_remaining }} days</strong></div></div>
+                    <div class="col-12"><div class="p-3 bg-success-subtle rounded-3"><div>Predicted Harvest Window</div><strong>{{ result.harvest_window }}</strong> (Target: {{ result.estimated_harvest_date }})</div></div>
+                </div>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-hourglass-split fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Select crop and sowing date to monitor growth stage and harvest window.' if lang == 'en' else 'வளர்ச்சி நிலை மற்றும் அறுவடை நேரத்தை அறிய விவரங்களை உள்ளிடவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

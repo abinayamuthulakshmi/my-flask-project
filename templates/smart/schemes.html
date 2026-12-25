@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ t('schemes_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-bank me-1"></i>Central &amp; Tamil Nadu Farmer Schemes</span>
+        <h1 class="section-heading mb-1">{{ t('schemes_title') }}</h1>
+        <p class="text-muted small">{{ 'Discover eligible government subsidies, crop insurance, drip irrigation support, and income schemes.' if lang == 'en' else 'விவசாயிகளுக்கான அரசு மானியங்கள், பயிர் காப்பீடு, சொட்டுநீர் உதவி மற்றும் நலத்திட்டங்களை அறியுங்கள்.' }}</p>
+    </div>
+
+    <form method="get" class="agri-card p-3 mb-4 row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-bold">{{ 'Category' if lang == 'en' else 'பிரிவு' }}</label>
+            <select name="category" class="form-select">
+                <option value="">{{ 'All Categories' if lang == 'en' else 'அனைத்து பிரிவுகள்' }}</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">{{ 'Region / State' if lang == 'en' else 'மாநிலம்' }}</label>
+            <select name="state" class="form-select">
+                <option value="">{{ 'All India + Tamil Nadu' if lang == 'en' else 'இந்தியா + தமிழ்நாடு' }}</option>
+                <option value="Tamil Nadu" {% if selected_state == 'Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-bold">{{ 'Keyword' if lang == 'en' else 'தேடல்' }}</label>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Drip, Insurance, KCC...">
+        </div>
+        <div class="col-md-2"><button type="submit" class="btn btn-agri w-100">{{ 'Filter' if lang == 'en' else 'தேடு' }}</button></div>
+    </form>
+
+    <div class="row g-4">
+        {% for s in schemes %}
+        <div class="col-lg-6">
+            <div class="agri-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-success-subtle text-success">{{ s.category }}</span>
+                        <span class="small text-muted">{{ s.state_scope }}</span>
+                    </div>
+                    <h5 class="fw-bold text-success mb-2">{{ s.title_ta if lang == 'ta' else s.title_en }}</h5>
+                    <p class="small mb-2"><strong>{{ 'Benefit:' if lang == 'en' else 'நன்மை:' }}</strong> {{ s.benefit_ta if lang == 'ta' else s.benefit_en }}</p>
+                    <p class="small mb-2"><strong>{{ 'Eligibility:' if lang == 'en' else 'தகுதி:' }}</strong> {{ s.eligibility_ta if lang == 'ta' else s.eligibility_en }}</p>
+                    <p class="small text-muted mb-3"><strong>{{ 'How to Apply:' if lang == 'en' else 'விண்ணப்பிக்கும் முறை:' }}</strong> {{ s.how_to_apply_ta if lang == 'ta' else s.how_to_apply_en }}</p>
+                </div>
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <button type="button" class="btn btn-agri-outline btn-sm" onclick="agriSpeak(`{{ (s.title_ta ~ '. ' ~ s.benefit_ta) if lang == 'ta' else (s.title_en ~ '. ' ~ s.benefit_en) }}`, '{{ lang }}')">
+                        <i class="bi bi-volume-up me-1"></i>{{ t('btn_speak_report') }}
+                    </button>
+                    {% if s.official_url %}
+                        <a href="{{ s.official_url }}" target="_blank" rel="noopener" class="btn btn-agri btn-sm">{{ 'Official Portal' if lang == 'en' else 'அதிகாரப்பூர்வ தளம்' }} ↗</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12"><div class="agri-card p-4 text-center text-muted">No matching schemes found.</div></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

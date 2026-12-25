@@ -7,9 +7,10 @@
     <title>{% block title %}{{ t('brand_name') }} — {{ t('brand_tagline') }}{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='manifest.json') }}" rel="manifest">
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
@@ -33,6 +34,25 @@
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('main.index') }}#features">{{ t('nav_features') }}</a></li>
                     <li class="nav-item"><a class="nav-link {% if request.endpoint in ('main.crops_list', 'main.crop_detail') %}active{% endif %}" href="{{ url_for('main.crops_list') }}">{{ t('nav_crops') }}</a></li>
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'detect.detect_page' %}active{% endif %}" href="{{ url_for('detect.detect_page') }}"><i class="bi bi-camera me-1"></i>{{ t('nav_detect') }}</a></li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.blueprint == 'smart' %}active{% endif %}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-stars me-1"></i>{{ t('nav_ai_tools') }}
+                        </a>
+                        <ul class="dropdown-menu shadow border-0 rounded-3">
+                            <li><a class="dropdown-item" href="{{ url_for('smart.soil_health') }}"><i class="bi bi-layers me-2 text-success"></i>{{ t('soil_health_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.location_crops') }}"><i class="bi bi-geo-alt me-2 text-success"></i>{{ t('location_crops_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.yield_prediction') }}"><i class="bi bi-graph-up-arrow me-2 text-success"></i>{{ t('yield_pred_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.fertilizer_recommendation') }}"><i class="bi bi-bag-check me-2 text-success"></i>{{ t('fertilizer_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.smart_irrigation') }}"><i class="bi bi-droplet-fill me-2 text-success"></i>{{ t('irrigation_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.early_disease_risk') }}"><i class="bi bi-shield-exclamation me-2 text-success"></i>{{ t('early_risk_title') }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.water_quality') }}"><i class="bi bi-moisture me-2 text-success"></i>{{ 'Water Quality Analysis' if lang == 'en' else 'நீர் தர ஆய்வு' }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.growth_harvest') }}"><i class="bi bi-hourglass-split me-2 text-success"></i>{{ 'Growth & Harvest Prediction' if lang == 'en' else 'வளர்ச்சி & அறுவடை கணிப்பு' }}</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('smart.market_profit') }}"><i class="bi bi-currency-rupee me-2 text-success"></i>{{ 'Market Price & Profit' if lang == 'en' else 'சந்தை விலை & லாபம்' }}</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item fw-semibold" href="{{ url_for('smart.govt_schemes') }}"><i class="bi bi-bank me-2 text-success"></i>{{ t('schemes_title') }}</a></li>
+                            <li><a class="dropdown-item fw-semibold" href="{{ url_for('smart.ai_models_registry') }}"><i class="bi bi-cpu me-2 text-success"></i>{{ 'AI Models & Metrics' if lang == 'en' else 'AI மாதிரிகள் & மதிப்பீடு' }}</a></li>
+                        </ul>
+                    </li>
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'farmer.assistant_page' %}active{% endif %}" href="{{ url_for('farmer.assistant_page') }}">{{ t('nav_assistant') }}</a></li>
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'farmer.weather_dashboard' %}active{% endif %}" href="{{ url_for('farmer.weather_dashboard') }}">{{ t('nav_weather') }}</a></li>
                     <li class="nav-item"><a class="nav-link {% if request.endpoint == 'main.contact' %}active{% endif %}" href="{{ url_for('main.contact') }}">{{ t('nav_contact') }}</a></li>
@@ -42,6 +62,7 @@
                     <div class="lang-pill" aria-label="Language Switcher">
                         <a href="{{ url_for('main.set_language', lang='en') }}" class="{% if lang == 'en' %}active{% endif %}">EN</a>
                         <a href="{{ url_for('main.set_language', lang='ta') }}" class="{% if lang == 'ta' %}active{% endif %}">தமிழ்</a>
+                        <a href="{{ url_for('main.set_language', lang='hi') }}" class="{% if lang == 'hi' %}active{% endif %}">हिन्दी</a>
                     </div>
 
                     {% if current_user %}

@@ -122,6 +122,64 @@
         <p class="text-muted small mb-0">{{ 'No scans yet. Start by analyzing a leaf image!' if lang == 'en' else 'இதுவரை ஆய்வுகள் இல்லை. இலைப் படத்தை ஆய்வு செய்து தொடங்கவும்!' }}</p>
         {% endif %}
     </div>
+
+    <!-- Live Weather Snapshot & Smart AI Insights -->
+    <div class="row g-4 mt-2">
+        <div class="col-lg-5">
+            <div class="agri-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-cloud-sun text-success me-2"></i>{{ district }} {{ 'Weather Alert' if lang == 'en' else 'வானிலை எச்சரிக்கை' }}</h5>
+                    <a href="{{ url_for('farmer.weather_dashboard', location=district) }}" class="btn btn-agri-outline btn-sm">{{ 'Full Forecast' if lang == 'en' else 'முழு வானிலை' }}</a>
+                </div>
+                {% if weather_snapshot and weather_snapshot.available %}
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="display-6 fw-bold text-success">{{ weather_snapshot.current.temperature_c }}°C</div>
+                        <div class="small text-muted">
+                            <div class="fw-semibold text-dark">{{ weather_snapshot.current.condition_ta if lang == 'ta' else weather_snapshot.current.condition_en }}</div>
+                            <div>RH: {{ weather_snapshot.current.humidity_pct }}% • Rain: {{ weather_snapshot.current.precipitation_mm }} mm</div>
+                        </div>
+                    </div>
+                    {% for r in weather_snapshot.disease_risks[:1] %}
+                    <div class="p-2 rounded-3 bg-warning-subtle small">
+                        <strong>{{ r.title_ta if lang == 'ta' else r.title_en }}</strong>
+                        <div class="text-muted">{{ r.detail_ta if lang == 'ta' else r.detail_en }}</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="small text-muted mb-0">{{ 'Connect to the internet for live Open-Meteo weather insights.' if lang == 'en' else 'நேரடி வானிலை தகவலுக்கு இணையத்துடன் இணையவும்.' }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="agri-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-cpu text-success me-2"></i>{{ 'Recent Smart AI Predictions & Tools' if lang == 'en' else 'சமீபத்திய AI கணிப்புகள் & கருவிகள்' }}</h5>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <a href="{{ url_for('smart.soil_health') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('soil_health_title') }}</a>
+                    <a href="{{ url_for('smart.location_crops') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('location_crops_title') }}</a>
+                    <a href="{{ url_for('smart.yield_prediction') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('yield_pred_title') }}</a>
+                    <a href="{{ url_for('smart.fertilizer_recommendation') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('fertilizer_title') }}</a>
+                    <a href="{{ url_for('smart.smart_irrigation') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('irrigation_title') }}</a>
+                    <a href="{{ url_for('smart.early_disease_risk') }}" class="btn btn-sm btn-outline-success rounded-pill">{{ t('early_risk_title') }}</a>
+                    <a href="{{ url_for('smart.govt_schemes') }}" class="btn btn-sm btn-success rounded-pill">{{ t('schemes_title') }}</a>
+                </div>
+                {% if recent_predictions %}
+                    <ul class="list-group list-group-flush small">
+                        {% for p in recent_predictions %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span><span class="badge bg-success-subtle text-success me-2">{{ p.module_type }}</span>{{ p.summary_title }}</span>
+                            <span class="text-muted">{{ p.created_at }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="small text-muted mb-0">{{ 'Run Soil Health, Yield, Irrigation, or Crop Recommendation tools above to view saved insights.' if lang == 'en' else 'மேலே உள்ள AI கருவிகளைப் பயன்படுத்தி உங்கள் கணிப்புகளைச் சேமிக்கவும்.' }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 

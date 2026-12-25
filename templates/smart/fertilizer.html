@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ t('fertilizer_title') }} — {{ t('brand_name') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="mb-4">
+        <span class="section-tag"><i class="bi bi-bag-check me-1"></i>RandomForest ML • Balanced Nutrition</span>
+        <h1 class="section-heading mb-1">{{ t('fertilizer_title') }}</h1>
+        <p class="text-muted small">{{ 'Receive tailored fertilizer & organic amendment recommendations based on soil NPK, pH, moisture, soil type, and target crop.' if lang == 'en' else 'மண் N-P-K, pH, ஈரப்பதம், மண் வகை மற்றும் பயிர் அடிப்படையில் உரப் பரிந்துரையைப் பெறுங்கள்.' }}</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="agri-card p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 small">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Target Crop' if lang == 'en' else 'பயிர்' }}</label>
+                            <select name="crop_name" class="form-select">
+                                {% for c_en, cfg in crops.items() %}
+                                    <option value="{{ c_en }}" {% if form_vals.crop_name == c_en %}selected{% endif %}>{{ cfg.ta if lang == 'ta' else c_en }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">{{ 'Soil Type' if lang == 'en' else 'மண் வகை' }}</label>
+                            <select name="soil_type" class="form-select">
+                                {% for st in soil_types %}<option value="{{ st }}" {% if form_vals.soil_type == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4"><label class="form-label fw-semibold">N (ppm/index)</label><input type="number" name="n" class="form-control" value="{{ form_vals.n }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">P (ppm/index)</label><input type="number" name="p" class="form-control" value="{{ form_vals.p }}" required></div>
+                        <div class="col-4"><label class="form-label fw-semibold">K (ppm/index)</label><input type="number" name="k" class="form-control" value="{{ form_vals.k }}" required></div>
+                        <div class="col-6"><label class="form-label fw-semibold">Soil pH</label><input type="number" step="0.1" name="ph" class="form-control" value="{{ form_vals.ph }}" required></div>
+                        <div class="col-6"><label class="form-label fw-semibold">Moisture (%)</label><input type="number" step="1" name="moisture" class="form-control" value="{{ form_vals.moisture }}" required></div>
+                        <div class="col-12 mt-3"><button type="submit" class="btn btn-agri w-100">{{ 'Recommend Fertilizer Plan' if lang == 'en' else 'உரப் பரிந்துரை பெறுக' }}</button></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            {% if result %}
+            <div class="agri-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <span class="badge bg-success px-3 py-2 rounded-pill">Confidence: {{ result.confidence_pct }}% (Acc: {{ result.model_accuracy_pct }}%)</span>
+                    <button type="button" class="btn btn-agri-outline btn-sm" onclick="agriSpeak(`{{ result.explanation_ta if lang == 'ta' else result.explanation_en }}`, '{{ lang }}')">
+                        <i class="bi bi-volume-up me-1"></i>{{ t('btn_speak_report') }}
+                    </button>
+                </div>
+                <h4 class="fw-bold text-success mb-3">{{ result.strategy }}</h4>
+                <div class="p-3 rounded-3 bg-light border small mb-3">
+                    {{ result.explanation_ta if lang == 'ta' else result.explanation_en }}
+                </div>
+                <p class="small text-muted mb-0">
+                    {{ 'Advisory: Always confirm exact kg/acre dosage with your local Soil Health Card or Agriculture Officer.' if lang == 'en' else 'ஆலோசனை: சரியான உர அளவுகளை மண் வள அட்டை அல்லது வேளாண் அலுவலரிடம் உறுதி செய்யவும்.' }}
+                </p>
+            </div>
+            {% else %}
+            <div class="agri-card p-5 text-center text-muted h-100 d-flex flex-column justify-content-center">
+                <i class="bi bi-bag-check fs-1 text-success mb-2"></i>
+                <p class="mb-0 small">{{ 'Enter soil NPK, pH, and crop details to get a balanced fertilizer strategy.' if lang == 'en' else 'சமச்சீர் உரப் பரிந்துரையைப் பெற மண் மற்றும் பயிர் விவரங்களை உள்ளிடவும்.' }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

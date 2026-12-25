@@ -21,12 +21,19 @@ Outputs saved to `models/`:
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import matplotlib.pyplot as plt
 import numpy as np
 import seaborn as sns
 import tensorflow as tf
 from sklearn.metrics import classification_report, confusion_matrix, precision_recall_fscore_support
+from sklearn.utils.class_weight import compute_class_weight
 from config import Config
 
 
@@ -87,7 +94,11 @@ def train_and_evaluate(dataset_dir: Path, epochs: int = 12, fine_tune_epochs: in
 
     class_names = train_ds.class_names
     class_indices = {str(idx): name for idx, name in enumerate(class_names)}
-    (output_dir / "class_indices.json").write_text(json.dumps(class_indices, indent=2), encoding="utf-8")
+
+    # Compute balanced class weights so smaller classes (e.g., Cotton, Chilli) are learned fairly
+    train_labels = np.concatenate([y.numpy() for _, y in train_ds], axis=0)
+    raw_weights = compute_class_weight("balanced", classes=np.arange(len(class_names)), y=train_labels)
+    class_weight = {i: float(np.clip(w, 0.5, 3.0)) for i, w in enumerate(raw_weights)}
 
     autotune = tf.data.AUTOTUNE
     train_ds = train_ds.prefetch(buffer_size=autotune)
@@ -105,7 +116,13 @@ def train_and_evaluate(dataset_dir: Path, epochs: int = 12, fine_tune_epochs: in
         tf.keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.3, patience=2),
     ]
 
-    history_head = model.fit(train_ds, validation_data=val_ds, epochs=epochs, callbacks=callbacks)
+    history_head = model.fit(
+        train_ds,
+        validation_data=val_ds,
+        epochs=epochs,
+        class_weight=class_weight,
+        callbacks=callbacks,
+    )
 
     # Fine-tune top MobileNetV2 layers
     if fine_tune_epochs > 0:
@@ -117,11 +134,27 @@ def train_and_evaluate(dataset_dir: Path, epochs: int = 12, fine_tune_epochs: in
             loss="sparse_categorical_crossentropy",
             metrics=["accuracy"],
         )
-        history_ft = model.fit(train_ds, validation_data=val_ds, epochs=fine_tune_epochs, callbacks=callbacks)
+        history_ft = model.fit(
+            train_ds,
+            validation_data=val_ds,
+            epochs=fine_tune_epochs,
+            class_weight=class_weight,
+            callbacks=callbacks,
+        )
     else:
         history_ft = None
 
     model.save(output_dir / "agrismart_mobilenetv2.keras")
+    (output_dir / "class_indices.json").write_text(json.dumps(class_indices, indent=2), encoding="utf-8")
+
+    # Export quantized TFLite model for Offline Disease Detection
+    try:
+        converter = tf.lite.TFLiteConverter.from_keras_model(model)
+        converter.optimizations = [tf.lite.Optimize.DEFAULT]
+        tflite_model = converter.convert()
+        (output_dir / "agrismart_mobilenetv2.tflite").write_bytes(tflite_model)
+    except Exception as tflite_err:
+        print("Warning: TFLite export skipped:", tflite_err)
 
     # Evaluate using accuracy, precision, recall, F1-score, and confusion matrix
     y_true = np.concatenate([y.numpy() for _, y in val_ds], axis=0)
